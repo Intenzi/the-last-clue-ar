@@ -32,3 +32,17 @@ Drop **square** images here with these exact filenames:
 
 If a file is missing, the game silently keeps working: placeholder in the card,
 3D model in AR.
+
+## Inspection overlay (current behaviour)
+
+Tapping a collected clue (or its inventory slot) now opens a full-screen inspection sheet
+with its own self-contained Three.js viewer. The viewer loads the authored asset directly:
+
+- **GLB clues** (`watch`, `glass`, `paperweight`) load the same `.glb` as the AR scene,
+  normalise by bounding box, ground it, and idle with a slow auto-rotation; drag to rotate.
+- **PNG decals** (`letter`, `footprint`) load the texture into the same viewer; the letter
+  gets a tall portrait sheet with an unfurl entrance so it stays readable.
+
+The files in this folder are therefore no longer needed by the inspection sheet. They are
+still honoured by `CLUE_DISPLAY_MODE = 'photo'`, which renders framed `artifacts/<id>.png`
+billboards in AR and silently falls back to the 3D model when a file is missing.

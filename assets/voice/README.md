@@ -50,3 +50,35 @@ If the file is missing, the game simply plays without it (no error, no retry).
   on `ended` / `pause`. The ambience bed ducks to ~5% with it.
 - Every line also drives the subtitle bar from the manifest `text`; if the MP3 is
   missing or unplayable, the subtitle remains for `max(2200, text.length * 55)` ms.
+
+## Phone-call intro (new)
+
+The opening is a two-hander phone call between the Chief Inspector and the detective,
+one line at a time; the mission card follows. Each line maps 1:1 to a manifest key, and
+the whole sequence degrades to the on-screen dialogue plate when a file is absent.
+
+| File | Manifest key | Script |
+| --- | --- | --- |
+| `intro_01.mp3` | `intro_01` | "Detective, we need you on a case. Richard Hale has been found dead at his residence." |
+| `intro_02.mp3` | `intro_02` | "What happened?" |
+| `intro_03.mp3` | `intro_03` | "Suspected murder. No signs of forced entry, no witnesses, and the murder weapon is missing." |
+| `intro_04.mp3` | `intro_04` | "What do we know so far?" |
+| `intro_05.mp3` | `intro_05` | "Not much. But we have found some unusual objects at the crime scene. I need you to investigate." |
+| `intro_06.mp3` | `intro_06` | "What is my assignment?" |
+| `intro_07.mp3` | `intro_07` | "Search the room. Find all five clues, examine the evidence, and identify the murder weapon." |
+| `intro_08.mp3` | `intro_08` | "And if I fail?" |
+| `intro_09.mp3` | `intro_09` | "Then the killer gets away." |
+
+The Chief Inspector is the left portrait (`chief_cut.png`); the detective is the right
+portrait (`detective_cut.png`). Record the two roles with distinct voices.
+
+## Opening beds
+
+| File | Manifest key | Used as |
+| --- | --- | --- |
+| `rain.mp3` | `rain` | Looped at low volume under the intro dialogue (missing = silent). |
+| `phone_ring.mp3` | `phone_ring` | Played once when the intro opens (missing = silent). |
+
+Both are started on the **Begin Investigation** tap, so iOS allows playback. The rain bed
+stops when the intro ends (or is skipped) and hands over to `ambience.mp3` for the hunt.
+Skipping the intro stops the ring, the current line, and the subtitle timer cleanly.

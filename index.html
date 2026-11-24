@@ -867,6 +867,381 @@
     .confirm-actions { display: flex; gap: 10px; align-items: stretch; }
     .confirm-actions .btn-primary { flex: 1; }
     .confirm-actions .modal-close-btn { align-self: stretch; }
+
+    /* ══════════════════════════════════════════════════════════════
+       PHONE-CALL INTRO — rain, a ringing phone, two-hander dialogue,
+       then the mission card. Replaces the old three-beat briefing.
+       ══════════════════════════════════════════════════════════════ */
+    .intro-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 110;
+      display: none;
+      background: #050403;
+      overflow: hidden;
+    }
+    .intro-screen.is-open { display: block; }
+
+    .intro-rain {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      opacity: 0.07;
+      background-image: repeating-linear-gradient(102deg, rgba(205, 216, 230, 0.55) 0 1px, rgba(0, 0, 0, 0) 1px 9px);
+      background-size: 100% 100%;
+      animation: rainShift 1.3s linear infinite;
+    }
+    @keyframes rainShift {
+      from { transform: translateY(-16px); }
+      to   { transform: translateY(0); }
+    }
+
+    .portrait {
+      position: absolute;
+      bottom: 25vh;
+      z-index: 2;
+      height: min(54vh, 500px);
+      opacity: 0.35;
+      filter: grayscale(0.35) brightness(0.62);
+      transform: scale(0.95);
+      transform-origin: bottom center;
+      transition: opacity 0.4s ease, transform 0.4s ease, filter 0.4s ease;
+      pointer-events: none;
+    }
+    .portrait img {
+      display: block;
+      height: 100%;
+      width: auto;
+      user-select: none;
+      -webkit-user-drag: none;
+      filter: drop-shadow(0 18px 30px rgba(0, 0, 0, 0.7));
+    }
+    .portrait-chief { left: 3vw; }
+    .portrait-you   { right: 3vw; }
+    .portrait.is-active {
+      opacity: 1;
+      filter: none;
+      transform: scale(1.04);
+    }
+
+    .intro-plate {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      padding: 64px 22px calc(24px + env(safe-area-inset-bottom));
+      background: linear-gradient(to top,
+        rgba(5, 4, 3, 1) 0%,
+        rgba(5, 4, 3, 0.96) 46%,
+        rgba(5, 4, 3, 0.72) 68%,
+        rgba(5, 4, 3, 0) 100%);
+      pointer-events: none;
+    }
+    .intro-speaker {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .intro-line {
+      margin: 10px auto 16px;
+      max-width: 720px;
+      min-height: 3.1em;
+      font-family: var(--serif);
+      font-size: clamp(1.14rem, 4.4vw, 1.55rem);
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      color: var(--bone);
+      text-wrap: pretty;
+    }
+    .intro-tap {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: rgba(232, 221, 200, 0.55);
+    }
+    .intro-chevron {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-right: 2px solid var(--amber);
+      border-bottom: 2px solid var(--amber);
+      transform: rotate(45deg);
+      animation: chevPulse 1.6s ease-in-out infinite;
+    }
+    @keyframes chevPulse {
+      0%, 100% { opacity: 0.5; transform: translateY(-1px) rotate(45deg); }
+      50%      { opacity: 1;   transform: translateY(2px) rotate(45deg); }
+    }
+
+    .intro-skip {
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 16px;
+      z-index: 6;
+      min-height: 34px;
+      padding: 7px 13px;
+      background: rgba(5, 4, 3, 0.55);
+      border: 1px solid rgba(232, 221, 200, 0.24);
+      border-radius: 2px;
+      color: rgba(232, 221, 200, 0.62);
+      font-family: var(--mono);
+      font-size: 0.54rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .intro-skip:hover,
+    .intro-skip:active {
+      color: var(--amber);
+      border-color: rgba(200, 150, 62, 0.6);
+    }
+
+    /* Portrait phones: portraits overlap behind the dialogue plate. */
+    @media (max-aspect-ratio: 3 / 4) {
+      .portrait { height: 38vh; bottom: 34vh; }
+      .portrait-chief { left: 8vw; z-index: 2; }
+      .portrait-you   { right: 8vw; z-index: 1; }
+      .portrait.is-active { transform: scale(1.02); }
+      .intro-plate { padding-top: 86px; }
+      .intro-line { font-size: clamp(1.08rem, 5.2vw, 1.4rem); min-height: 3.6em; }
+    }
+
+    /* Mission card, faded in after the last dialogue line. */
+    .mission-card {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0;
+      padding: 28px 22px calc(28px + env(safe-area-inset-bottom));
+      text-align: center;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(200, 150, 62, 0.12), rgba(0, 0, 0, 0) 62%),
+        var(--ink);
+    }
+    .mission-card.is-open {
+      display: flex;
+      animation: fadeIn 0.5s ease;
+    }
+    .mission-kicker {
+      font-family: var(--mono);
+      font-size: 0.6rem;
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .mission-title {
+      margin: 8px 0 20px;
+      font-family: var(--serif);
+      font-size: clamp(1.5rem, 7vw, 2rem);
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--bone);
+    }
+    .mission-list {
+      list-style: none;
+      margin: 0 0 22px;
+      padding: 0;
+      width: min(360px, 100%);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      text-align: left;
+    }
+    .mission-list li {
+      padding: 3px 0 3px 14px;
+      border-left: 2px solid var(--amber);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.45;
+      letter-spacing: 0.04em;
+      color: rgba(232, 221, 200, 0.9);
+    }
+    .mission-tagline {
+      margin-bottom: 24px;
+      font-family: var(--serif);
+      font-size: 0.82rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--fog);
+    }
+    .mission-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(360px, 100%);
+    }
+    .mission-skip {
+      align-self: center;
+      min-height: 34px;
+      padding: 7px 18px;
+      background: transparent;
+      border: 1px solid rgba(232, 221, 200, 0.24);
+      border-radius: 2px;
+      color: rgba(232, 221, 200, 0.6);
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .mission-skip:hover,
+    .mission-skip:active { color: var(--amber); border-color: rgba(200, 150, 62, 0.6); }
+
+    .intro-screen.is-mission .intro-plate,
+    .intro-screen.is-mission .portrait,
+    .intro-screen.is-mission .intro-skip { display: none; }
+
+    /* ══════════════════════════════════════════════════════════════
+       EVIDENCE INSPECTION — full-screen rotating viewer
+       ══════════════════════════════════════════════════════════════ */
+    .inspection-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 120;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 40%, rgba(10, 7, 5, 0.86), rgba(5, 4, 3, 0.97));
+    }
+    .inspection-overlay.is-open { display: flex; }
+
+    .inspection-sheet {
+      width: min(460px, 100%);
+      max-height: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: var(--mono);
+    }
+    .inspection-head { flex: 0 0 auto; }
+    .inspection-kicker {
+      font-family: var(--mono);
+      font-size: 0.56rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .inspection-title {
+      margin: 5px 0 9px;
+      font-family: var(--serif);
+      font-size: 1.28rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bone);
+    }
+    .inspection-rule {
+      height: 1px;
+      background: linear-gradient(90deg, rgba(200, 150, 62, 0.9), rgba(200, 150, 62, 0.28) 70%, rgba(200, 150, 62, 0));
+    }
+
+    .inspection-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 210px;
+      width: 100%;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 42%, rgba(66, 48, 32, 0.7) 0%, rgba(16, 12, 9, 0.94) 62%, rgba(5, 4, 3, 1) 100%);
+      border: 1px solid var(--rule);
+      box-shadow: inset 0 0 60px rgba(0, 0, 0, 0.75);
+    }
+    .inspection-stage canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+      cursor: grab;
+    }
+    .inspection-stage canvas:active { cursor: grabbing; }
+    .inspection-stage.is-letter {
+      flex: 0 0 auto;
+      height: auto;
+      min-height: 0;
+      /* Match the sheet's own 880x1144 aspect so the document fills the frame
+         instead of floating in wide black margins. */
+      width: min(100%, calc(min(72vh, 720px) * 0.7692));
+      aspect-ratio: 880 / 1144;
+      margin: 0 auto;
+      align-self: center;
+      border-color: rgba(200, 150, 62, 0.5);
+      box-shadow: 0 22px 54px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(232, 221, 200, 0.06);
+      transform-origin: 50% 72%;
+      animation: unfurl 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    @keyframes unfurl {
+      from { opacity: 0; transform: scaleY(0.85); }
+      to   { opacity: 1; transform: scaleY(1); }
+    }
+    .inspection-fallback {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      line-height: 1.6;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fog);
+    }
+    .inspection-stage.has-fallback .inspection-fallback { display: flex; }
+
+    .inspection-drag-hint {
+      flex: 0 0 auto;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(232, 221, 200, 0.42);
+    }
+    .inspection-note {
+      flex: 0 0 auto;
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1rem;
+      line-height: 1.6;
+      letter-spacing: 0.01em;
+      color: rgba(232, 221, 200, 0.92);
+    }
+    .inspection-actions {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 10px;
+      align-items: stretch;
+      padding-top: 4px;
+    }
+    .inspection-actions .btn-primary { flex: 1; }
+    .inspection-actions .modal-close-btn { align-self: stretch; }
+    @media (max-height: 640px) {
+      .inspection-stage { min-height: 170px; }
+      .inspection-stage.is-letter { height: 54vh; }
+      .inspection-title { font-size: 1.1rem; }
+    }
   </style>
 
   <script>
@@ -919,14 +1294,6 @@
     </div>
 
     <div class="bottom-bar hud-interactive">
-      <div id="clue-banner" class="clue-banner" style="display:none;" onclick="openCurrentEvidenceModal()">
-        <div class="clue-banner-icon" id="banner-icon">01</div>
-        <div class="clue-banner-text">
-          <div class="clue-banner-title" id="banner-title">Evidence No. 01 — Broken Watch</div>
-          <div class="clue-banner-desc" id="banner-desc">Stopped at 11:45 PM. Tap to read notes.</div>
-        </div>
-      </div>
-
       <button id="btn-deduce" class="btn-deduce" onclick="openDeductionModal()">
         Identify the Weapon
       </button>
@@ -973,21 +1340,28 @@
   <!-- Narration subtitle: pinned above the inventory tray, above modals -->
   <div id="subtitle" class="subtitle-bar" aria-live="polite"></div>
 
-  <!-- Evidence details / CASE FILE card -->
-  <div id="evidence-modal" class="modal-overlay hud-interactive">
-    <div class="modal-card case-file">
-      <div class="case-file-stamp">Case File</div>
-      <div id="evidence-index" class="case-kicker">Evidence · No. 01</div>
-      <div id="evidence-title" class="modal-title">Broken Watch</div>
-      <div id="artifact-frame" class="artifact-frame">
-        <img id="artifact-img" class="artifact-img is-hidden" alt="" />
-        <div id="artifact-placeholder" class="artifact-placeholder">
-          <span id="artifact-glyph" class="artifact-glyph">01</span>
-          <span class="artifact-note">Artifact image unavailable · case sketch on file</span>
-        </div>
+  <!-- Evidence inspection — full-screen rotating viewer (opens on tap) -->
+  <div id="inspection-overlay" class="inspection-overlay" onclick="handleInspectionOutside(event)">
+    <div id="inspection-sheet" class="inspection-sheet">
+      <div class="inspection-head">
+        <div id="inspection-kicker" class="inspection-kicker">Evidence · No. 01</div>
+        <h2 id="inspection-title" class="inspection-title">Broken Watch</h2>
+        <div class="inspection-rule" aria-hidden="true"></div>
       </div>
-      <div id="evidence-desc" class="modal-text">Evidence description...</div>
-      <button class="modal-close-btn" onclick="closeModal()">Close File</button>
+
+      <div id="inspection-stage" class="inspection-stage">
+        <canvas id="inspection-canvas"></canvas>
+        <div id="inspection-fallback" class="inspection-fallback">Evidence model unavailable</div>
+      </div>
+
+      <div class="inspection-drag-hint">Drag to rotate</div>
+
+      <p id="inspection-note" class="inspection-note"></p>
+
+      <div class="inspection-actions">
+        <button class="btn-primary" onclick="addToCaseFile()">Add to case file</button>
+        <button class="modal-close-btn" onclick="closeInspection()">Close</button>
+      </div>
     </div>
   </div>
 
@@ -1044,34 +1418,41 @@
     </div>
   </div>
 
-  <!-- Three-beat case briefing, between Begin and the hunt -->
-  <div id="briefing-screen" class="briefing-screen">
-    <div class="briefing-card" onclick="advanceBriefing()">
-      <button id="briefing-skip" class="briefing-skip" onclick="event.stopPropagation(); skipBriefing()">Skip briefing</button>
+  <!-- Phone-call intro: rain, ringing phone, two-hander dialogue, mission card -->
+  <div id="intro-screen" class="intro-screen" onclick="advanceIntro()">
+    <div class="intro-rain" aria-hidden="true"></div>
 
-      <div id="briefing-beat-1" class="briefing-beat">
-        <div class="briefing-meta">
-          <span>File 104-B</span><span>23:47 · 14 Nov</span><span>Det. <span class="redact">M. Hale</span></span>
-        </div>
-        <div class="briefing-stamp">Homicide · Metropolitan Police</div>
-        <h2 class="briefing-title">Case File 104-B</h2>
-        <div class="thumbprint-strip">
-          <div class="thumbprint" aria-hidden="true"></div>
-          <div class="thumbprint-rule">Rule one: every print is filed with the case.<b>No evidence, no accusation.</b></div>
-        </div>
-        <div class="briefing-hint">Tap to continue</div>
+    <div id="portrait-chief" class="portrait portrait-chief" aria-hidden="true">
+      <img src="assets/characters/chief_cut.png" alt="" draggable="false" />
+    </div>
+    <div id="portrait-you" class="portrait portrait-you" aria-hidden="true">
+      <img src="assets/characters/detective_cut.png" alt="" draggable="false" />
+    </div>
+
+    <button id="intro-skip" class="intro-skip" onclick="event.stopPropagation(); skipIntro()">Skip intro</button>
+
+    <div class="intro-plate">
+      <div id="intro-speaker" class="intro-speaker">Chief Inspector</div>
+      <p id="intro-line" class="intro-line"></p>
+      <div class="intro-tap">
+        <span class="intro-chevron" aria-hidden="true"></span>
+        <span>Tap to continue</span>
       </div>
+    </div>
 
-      <div id="briefing-beat-2" class="briefing-beat">
-        <div class="briefing-stamp">Case Summary</div>
-        <p id="briefing-summary" class="briefing-copy typed"></p>
-        <div class="briefing-hint">Tap to continue</div>
-      </div>
-
-      <div id="briefing-beat-3" class="briefing-beat">
-        <div class="briefing-stamp">The Study · 23:47</div>
-        <p class="briefing-copy">The study. 23:47. Five objects were disturbed.</p>
-        <button class="btn-primary" onclick="event.stopPropagation(); advanceBriefing()">Begin Search</button>
+    <div id="mission-card" class="mission-card" onclick="event.stopPropagation()">
+      <div class="mission-kicker">MISSION UNLOCKED</div>
+      <h2 class="mission-title">YOUR OBJECTIVE</h2>
+      <ul class="mission-list">
+        <li>Explore the crime scene using AR</li>
+        <li>Discover all five hidden clues</li>
+        <li>Analyse the evidence</li>
+        <li>Identify the murder weapon</li>
+      </ul>
+      <div class="mission-tagline">One crime. Five clues. Can you solve it?</div>
+      <div class="mission-actions">
+        <button class="btn-primary" onclick="beginHunt()">Begin Investigation</button>
+        <button id="mission-skip" class="mission-skip" onclick="skipIntro()">Skip</button>
       </div>
     </div>
   </div>
@@ -1090,6 +1471,17 @@
     const VOICE_MANIFEST = {
       intro:      { file: 'assets/voice/intro.mp3',      text: 'A man has been found dead in his study. Five objects remain. Identify the murder weapon.' },
       briefing:   { file: 'assets/voice/briefing.mp3',   text: 'A man has been found dead in his study. Five objects remain. Scan the evidence cards, examine each clue, and identify the murder weapon before the case goes cold.' },
+      intro_01:   { file: 'assets/voice/intro_01.mp3',   text: 'Detective, we need you on a case. Richard Hale has been found dead at his residence.' },
+      intro_02:   { file: 'assets/voice/intro_02.mp3',   text: 'What happened?' },
+      intro_03:   { file: 'assets/voice/intro_03.mp3',   text: 'Suspected murder. No signs of forced entry, no witnesses, and the murder weapon is missing.' },
+      intro_04:   { file: 'assets/voice/intro_04.mp3',   text: 'What do we know so far?' },
+      intro_05:   { file: 'assets/voice/intro_05.mp3',   text: 'Not much. But we have found some unusual objects at the crime scene. I need you to investigate.' },
+      intro_06:   { file: 'assets/voice/intro_06.mp3',   text: 'What is my assignment?' },
+      intro_07:   { file: 'assets/voice/intro_07.mp3',   text: 'Search the room. Find all five clues, examine the evidence, and identify the murder weapon.' },
+      intro_08:   { file: 'assets/voice/intro_08.mp3',   text: 'And if I fail?' },
+      intro_09:   { file: 'assets/voice/intro_09.mp3',   text: 'Then the killer gets away.' },
+      rain:       { file: 'assets/voice/rain.mp3',       text: 'Rain and distant sirens.' },
+      phone_ring: { file: 'assets/voice/phone_ring.mp3', text: 'A telephone rings.' },
       clue_watch: { file: 'assets/voice/clue_watch.mp3', text: 'His watch stopped at twenty-three forty-five.' },
       clue_glass: { file: 'assets/voice/clue_glass.mp3', text: 'Glass on the floor. There was a struggle.' },
       clue_letter:{ file: 'assets/voice/clue_letter.mp3',text: 'Someone told him to keep quiet. He did not.' },
@@ -1100,6 +1492,22 @@
       solved:     { file: 'assets/voice/solved.mp3',     text: 'The paperweight. Case closed, Detective.' },
       failed:     { file: 'assets/voice/failed.mp3',     text: 'That is not the weapon. Look again.' },
     };
+
+    /* ══════════════════════════════════════════════════════════════
+       PHONE-CALL INTRO — one array, so each line maps 1:1 to a voice
+       file in VOICE_MANIFEST. Chief on the left, detective on the right.
+       ══════════════════════════════════════════════════════════════ */
+    const INTRO_DIALOGUE = [
+      { who: 'chief', line: 'Detective, we need you on a case. Richard Hale has been found dead at his residence.', voice: 'intro_01' },
+      { who: 'you',   line: 'What happened?', voice: 'intro_02' },
+      { who: 'chief', line: 'Suspected murder. No signs of forced entry, no witnesses, and the murder weapon is missing.', voice: 'intro_03' },
+      { who: 'you',   line: 'What do we know so far?', voice: 'intro_04' },
+      { who: 'chief', line: 'Not much. But we have found some unusual objects at the crime scene. I need you to investigate.', voice: 'intro_05' },
+      { who: 'you',   line: 'What is my assignment?', voice: 'intro_06' },
+      { who: 'chief', line: 'Search the room. Find all five clues, examine the evidence, and identify the murder weapon.', voice: 'intro_07' },
+      { who: 'you',   line: 'And if I fail?', voice: 'intro_08' },
+      { who: 'chief', line: 'Then the killer gets away.', voice: 'intro_09' },
+    ];
 
     /* ══════════════════════════════════════════════════════════════
        AR PLACEMENT — card units (card ≈ 1.0 wide, XY is the card
@@ -1130,6 +1538,10 @@
     // Largest bounding-box dimension for each spawn-in model (card units).
     const AR_TARGET_SIZES = [0.24, 0.22, 0.24, 0.26, 0.20];
 
+    // Inspection viewer: yaw at which each prop opens, so its telling face
+    // (blood on the paperweight, the dial on the watch) is towards the camera.
+    const INSPECTION_START_YAW = [0.35, 0, 0, 0, -0.09];
+
     // Contact-shadow multiplier + strength. Decals read slightly weaker.
     const AR_SHADOWS = [
       { scale: 1.6, opacity: 1.0 },   // watch
@@ -1151,7 +1563,7 @@
         name: "Broken Watch",
         icon: "01",
         slot: "slot-watch",
-        file: "assets/models/broken_watch.glb",
+        file: "assets/props/watch.glb",
         type: "gltf",
         voice: "clue_watch",
         offset: AR_OFFSETS[0],
@@ -1228,21 +1640,23 @@
     let experienceRunning = false;
     let timerSeconds = 300; // 5 minutes
     let timerInterval = null;
-    let currentActiveClueIndex = null;
 
-    // Briefing / stamp / accusation / ambience state.
-    let briefingBeat = 0;
-    let briefingResolve = null;
-    let briefingDone = false;
+    // Intro / stamp / accusation / ambience state.
+    let introIndex = 0;
+    let introResolve = null;
+    let introDone = false;
+    let introVoiceUnlocked = false;
+    let missionVisible = false;
+    let phoneRingAudio = null;
     let stampTimer = null;
     let pendingAccusation = null;
     let ambienceAudio = null;
     let ambienceStarted = false;
-    let artifactToken = 0;
 
-    const BRIEFING_SUMMARY =
-      'A man has been found dead in his study. Five objects remain. ' +
-      'Scan the evidence cards, examine each clue, and identify the murder weapon before the case goes cold.';
+    // Inspection overlay state.
+    let inspectionViewer = null;
+    let inspectionToken = 0;
+    let currentInspectionIndex = null;
 
     /* ── Start ─────────────────────────────────────────────────── */
     async function initExperience(mode) {
@@ -1258,30 +1672,36 @@
       startScreen.style.display = 'none';
 
       try {
-        // These are still inside the click gesture: unlock iOS audio first.
+        // These are still inside the click gesture: unlock iOS audio first,
+        // then start the rain bed + one ring, then bring up the camera.
         const unlockPromise = unlockVoice();
         unlockSfx();
-        startAmbience();
-        await unlockPromise;
-        playVoice('intro');
+        startIntroAmbience();
 
-        // Camera comes up behind the briefing; the hunt starts when the
-        // player finishes (or skips) the three beats.
+        // The intro dialogue runs in front of the camera boot. If the camera
+        // dies mid-intro, tear the intro down so the error is never hidden.
         const arPromise = initARScene();
-        // If the camera dies while the briefing is up, tear the briefing
-        // down at once so the start-screen error is not hidden behind it
-        // and the player is not stranded on beats for a hunt that never starts.
+        const introPromise = showIntro();
         arPromise.catch(() => {
-          try { finishBriefing(true); } catch (e) { /* teardown is best-effort */ }
+          try { cancelIntro(); } catch (e) { /* teardown is best-effort */ }
         });
-        await showBriefing();
+
+        await unlockPromise;
+        introVoiceUnlocked = true;
+        // First line may have advanced while the unlock was settling.
+        if (!introDone && !missionVisible) {
+          const line = INTRO_DIALOGUE[introIndex];
+          if (line) playVoice(line.voice);
+        }
+
+        await introPromise;
         await arPromise;
         startTimer();
       } catch (err) {
         console.error('AR start failed:', err);
         experienceRunning = false;
 
-        finishBriefing(true);
+        try { cancelIntro(); } catch (e) { /* intro already gone */ }
         resetAR();
 
         const detail = err && (err.message || err.name) ? (err.message || err.name) : 'unknown error';
@@ -1363,7 +1783,6 @@
         anchor.onTargetLost = () => {
           document.getElementById('status-dot').classList.remove('active');
           document.getElementById('status-text').innerText = 'Search the room for the next evidence card (01 – 05)';
-          if (currentActiveClueIndex === index) hideClueBanner();
         };
 
         loadSingleClue(clue, index, outer, shadowHost);
@@ -1437,6 +1856,8 @@
       clickableObjects = [];
       stopVoice();
       stopAmbience();
+      stopPhoneRing();
+      closeInspection();
       dismissStamp();
       updateEvidenceCounter();
       hideSubtitle();
@@ -1513,6 +1934,37 @@
       return sharedGLTFLoader;
     }
 
+    // r136 only uses aoMap when a second UV channel exists. glTF exports often
+    // ship uv (TEXCOORD_0) without uv2 (TEXCOORD_1); mirror uv so ambient
+    // occlusion on the textured props is not silently dropped.
+    function ensureUv2(root) {
+      if (!root || typeof root.traverse !== 'function') return;
+      root.traverse((child) => {
+        const g = child.isMesh ? child.geometry : null;
+        if (g && g.attributes && g.attributes.uv && !g.attributes.uv2) {
+          g.setAttribute('uv2', g.attributes.uv.clone());
+        }
+      });
+    }
+
+    // Real PBR props: keep their authored metalness/roughness and only lift
+    // reflections. The contact-shadow quad is a MeshBasicMaterial and must
+    // never receive envMapIntensity.
+    function applyEnvIntensity(root, value) {
+      if (!root || typeof root.traverse !== 'function') return;
+      root.traverse((child) => {
+        if (!child.isMesh || !child.material) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => {
+          if (!material || material.isMeshBasicMaterial) return;
+          if ('envMapIntensity' in material) {
+            material.envMapIntensity = value;
+            material.needsUpdate = true;
+          }
+        });
+      });
+    }
+
     function roundedRectPath(path, x, y, w, h, r) {
       const radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
       path.moveTo(x + radius, y);
@@ -1575,6 +2027,7 @@
           })
         );
         photoMesh.position.z = 0.003;
+        ensureUv2(photoMesh);
 
         // The visible billboard is measured for the adaptive ratio; the soft
         // drop shadow lives on the same scale host but must not inflate the box.
@@ -1637,12 +2090,18 @@
             if (child.isMesh && child.material) {
               const materials = Array.isArray(child.material) ? child.material : [child.material];
               materials.forEach((material) => {
-                material.metalness = 0.15;
-                material.roughness = 0.35;
-                material.needsUpdate = true;
+                // No blanket metalness/roughness override any more: the new
+                // props are authored PBR and the watch is mostly metal.
+                if (material && 'envMapIntensity' in material) {
+                  material.envMapIntensity = 1.15;
+                  material.needsUpdate = true;
+                }
               });
             }
           });
+
+          // aoMap needs uv2 in r136; decals get the same treatment below.
+          ensureUv2(gltf.scene);
 
           // Normalise by the largest bounding-box dimension. Survives any
           // arbitrary export scale from swapped-in .glb art.
@@ -1694,6 +2153,7 @@
           });
           const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size[0], size[1]), material);
           mesh.position.set(0, 0, 0.003);
+          ensureUv2(mesh);
           outer.add(mesh);
 
           outer.userData.inner = mesh;
@@ -1914,6 +2374,14 @@
         if (event.target.closest && event.target.closest('.hud-interactive')) {
           return;
         }
+        // Full-screen layers own the gesture; never raycast the AR scene behind
+        // the intro, the acquisition stamp, or the inspection sheet.
+        const introLayer = document.getElementById('intro-screen');
+        if (introLayer && introLayer.classList.contains('is-open')) return;
+        const inspectionLayer = document.getElementById('inspection-overlay');
+        if (inspectionLayer && inspectionLayer.classList.contains('is-open')) return;
+        const stampLayer = document.getElementById('stamp-card');
+        if (stampLayer && stampLayer.style.display === 'flex') return;
         if (!camera || !scene) return;
 
         mouse.x = (clientX / window.innerWidth) * 2 - 1;
@@ -1959,16 +2427,20 @@
         outer.userData.bounceInterval = bounceInterval;
       }
 
-      if (!clue.found) {
+      const isNew = !clue.found;
+      if (isNew) {
         clue.found = true;
         document.getElementById('sfx-clue').play().catch(() => {});
         document.getElementById(clue.slot).classList.add('found');
         updateEvidenceCounter();
+        // Stamp is the immediate feedback; the inspection sheet opens on the
+        // next tap of the clue (or of its inventory slot) — never both at once.
         showEvidenceStamp(index);
         playVoice(clue.voice);
+      } else {
+        openInspection(index);
+        return;
       }
-
-      showClueBanner(index);
 
       const allFound = CLUES.every((c) => c.found);
       if (allFound) {
@@ -2039,72 +2511,494 @@
       }
     }
 
-    function showClueBanner(index) {
-      currentActiveClueIndex = index;
-      const clue = CLUES[index];
-      document.getElementById('banner-icon').innerText = clue.icon;
-      document.getElementById('banner-title').innerText =
-        'Evidence No. ' + String(index + 1).padStart(2, '0') + ' — ' + clue.name;
-      document.getElementById('banner-desc').innerText = clue.desc;
-      document.getElementById('clue-banner').style.display = 'flex';
-    }
-
-    function hideClueBanner() {
-      document.getElementById('clue-banner').style.display = 'none';
-    }
-
-    function openCurrentEvidenceModal() {
-      if (currentActiveClueIndex !== null) {
-        inspectClue(currentActiveClueIndex);
-      }
-    }
-
-    function inspectClue(index) {
-      const clue = CLUES[index];
-      document.getElementById('evidence-title').innerText = clue.name;
-      document.getElementById('evidence-index').innerText =
-        'Evidence · No. ' + String(index + 1).padStart(2, '0');
-      document.getElementById('evidence-desc').innerText = clue.desc;
-      setArtifactImage(clue);
-      document.getElementById('evidence-modal').style.display = 'flex';
-    }
-
-    // artifacts/<id>.png is optional; a 404 silently restores the styled sketch.
-    function setArtifactImage(clue) {
-      const img = document.getElementById('artifact-img');
-      const placeholder = document.getElementById('artifact-placeholder');
-      const glyph = document.getElementById('artifact-glyph');
-      if (!img || !clue) return;
-
-      const token = ++artifactToken;
-      if (glyph) glyph.innerText = clue.icon;
-      img.alt = clue.name + ' artifact';
-      img.classList.add('is-hidden');
-      if (placeholder) placeholder.classList.remove('is-hidden');
-
-      img.onload = () => {
-        if (token !== artifactToken) return;
-        img.classList.remove('is-hidden');
-        if (placeholder) placeholder.classList.add('is-hidden');
-      };
-      img.onerror = () => {
-        if (token !== artifactToken) return;
-        img.classList.add('is-hidden');
-        if (placeholder) placeholder.classList.remove('is-hidden');
-      };
-
-      img.src = 'assets/artifacts/' + clue.id + '.png';
-      if (img.complete && img.naturalWidth > 0) img.onload();
-    }
-
+    /* ══════════════════════════════════════════════════════════════
+       EVIDENCE INSPECTION — full-screen, self-contained Three viewer.
+       The AR renderer keeps its own loop: closing this sheet returns to
+       a live camera with tracking untouched.
+       ══════════════════════════════════════════════════════════════ */
     function reinspect(index) {
-      if (CLUES[index].found) {
-        inspectClue(index);
+      if (CLUES[index] && CLUES[index].found) {
+        openInspection(index);
       }
     }
 
-    function closeModal() {
-      document.getElementById('evidence-modal').style.display = 'none';
+    // Kept as the public entry point: tap a clue or its inventory slot.
+    // Never inspect evidence that has not been collected yet.
+    function inspectClue(index) {
+      if (!CLUES[index] || !CLUES[index].found) return;
+      openInspection(index);
+    }
+
+    function handleInspectionOutside(event) {
+      if (event && event.target && event.target.closest && event.target.closest('#inspection-sheet')) return;
+      closeInspection();
+    }
+
+    function inspectionClamp(value, min, max) {
+      return Math.min(max, Math.max(min, value));
+    }
+
+    function getInspectionViewer() {
+      if (inspectionViewer) return inspectionViewer;
+      const canvas = document.getElementById('inspection-canvas');
+      if (!canvas || typeof THREE === 'undefined') return null;
+
+      const vRenderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: true });
+      if ('outputEncoding' in vRenderer) vRenderer.outputEncoding = THREE.sRGBEncoding;
+      vRenderer.setClearColor(0x000000, 0);
+
+      const vScene = new THREE.Scene();
+      const vCamera = new THREE.PerspectiveCamera(34, 1, 0.05, 60);
+      vCamera.position.set(0, 0.3, 2.8);
+      vCamera.lookAt(0, 0, 0);
+
+      // Same procedural PMREM environment + ACES tone mapping as the AR scene.
+      applyEnvironment(vRenderer, vScene);
+
+      const key = new THREE.DirectionalLight(0xffd7a8, 2.4);
+      key.position.set(1.6, 2.4, 2.6);
+      vScene.add(key);
+      const fill = new THREE.DirectionalLight(0x9db8ff, 0.7);
+      fill.position.set(-2.2, 0.6, 1.4);
+      vScene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffb066, 0.9);
+      rim.position.set(-0.6, -1.2, -2.0);
+      vScene.add(rim);
+      vScene.add(new THREE.AmbientLight(0xfff1dc, 0.28));
+
+      inspectionViewer = {
+        renderer: vRenderer,
+        scene: vScene,
+        camera: vCamera,
+        content: null,
+        shadow: null,
+        planeMesh: null,
+        planeShadow: null,
+        planeAspect: 0,
+        autoSpin: true,
+        targetRotY: 0.4,
+        targetRotX: 0,
+        running: false,
+        raf: null,
+        last: 0,
+        bound: false
+      };
+      bindInspectionDrag(inspectionViewer);
+      return inspectionViewer;
+    }
+
+    function bindInspectionDrag(v) {
+      const canvas = document.getElementById('inspection-canvas');
+      if (!canvas || v.bound) return;
+      v.bound = true;
+
+      let dragging = false;
+      let lastX = 0;
+      let lastY = 0;
+
+      canvas.addEventListener('pointerdown', (event) => {
+        if (!inspectionViewer) return;
+        dragging = true;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        try { canvas.setPointerCapture(event.pointerId); } catch (e) { /* not capturable */ }
+        event.preventDefault();
+      });
+      canvas.addEventListener('pointermove', (event) => {
+        if (!dragging || !inspectionViewer) return;
+        const dx = event.clientX - lastX;
+        const dy = event.clientY - lastY;
+        lastX = event.clientX;
+        lastY = event.clientY;
+        inspectionViewer.targetRotY += dx * 0.011;
+        inspectionViewer.targetRotX = inspectionClamp(
+          inspectionViewer.targetRotX + dy * 0.006,
+          -0.7,
+          0.7
+        );
+      });
+      const endDrag = (event) => {
+        dragging = false;
+        try { canvas.releasePointerCapture(event.pointerId); } catch (e) { /* already released */ }
+      };
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+    }
+
+    function sizeInspectionRenderer(v) {
+      const stage = document.getElementById('inspection-stage');
+      if (!v || !stage) return;
+      // clientWidth/clientHeight are layout sizes and ignore the unfurl
+      // transform, so a letter opening mid-animation still gets the real size.
+      const rect = stage.getBoundingClientRect();
+      const w = Math.max(60, Math.round(stage.clientWidth || rect.width || 320));
+      const h = Math.max(140, Math.round(stage.clientHeight || rect.height || 320));
+      v.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      v.renderer.setSize(w, h, false);
+      v.camera.aspect = w / h;
+      v.camera.updateProjectionMatrix();
+      if (v.planeAspect) {
+        layoutInspectionPlane(v);
+      } else if (v.content) {
+        fitInspectionCamera(v);
+      }
+    }
+
+    // The model is normalised so its largest bounding-box dimension is 1.0;
+    // frame it at ~70% of the tighter viewport axis, at a distance that keeps
+    // perspective distortion low on a tall phone sheet.
+    function fitInspectionCamera(v) {
+      const fov = (v.camera.fov * Math.PI) / 180;
+      const tan = Math.tan(fov / 2);
+      const aspect = Math.max(v.camera.aspect || 1, 0.3);
+      const tightest = Math.min(1, aspect);
+      const dist = 1 / (0.86 * 2 * tan * tightest);
+
+      v.camera.position.set(0, dist * 0.12, dist);
+      v.camera.lookAt(0, 0, 0);
+      v.camera.near = Math.max(0.01, dist * 0.05);
+      v.camera.far = dist * 6;
+      v.camera.updateProjectionMatrix();
+    }
+
+    function inspectionPlaneSize(v) {
+      const fov = (v.camera.fov * Math.PI) / 180;
+      const dist = 2.8;
+      const viewH = 2 * Math.tan(fov / 2) * dist;
+      const viewW = viewH * (v.camera.aspect || 1);
+      const aspect = v.planeAspect || 1;
+      const fill = 0.97;
+      const height = Math.max(0.2, Math.min(viewH * fill, (viewW * fill) / aspect));
+      return { w: height * aspect, h: height };
+    }
+
+    function layoutInspectionPlane(v) {
+      if (!v.planeMesh) return;
+      const dims = inspectionPlaneSize(v);
+      v.planeMesh.scale.set(dims.w, dims.h, 1);
+      if (v.planeShadow) {
+        v.planeShadow.scale.set(dims.w * 1.14, dims.h * 1.12, 1);
+        v.planeShadow.position.set(0.005, -0.005, -0.025);
+      }
+      v.camera.position.set(0, 0, 2.8);
+      v.camera.lookAt(0, 0, 0);
+      v.camera.updateProjectionMatrix();
+    }
+
+    function addInspectionGroundShadow(v, box) {
+      const sizeX = Math.max(box.max.x - box.min.x, 0.2);
+      const sizeZ = Math.max(box.max.z - box.min.z, 0.2);
+      const width = Math.max(sizeX, sizeZ) * 1.55;
+      const material = new THREE.MeshBasicMaterial({
+        map: getShadowTexture(),
+        transparent: true,
+        depthWrite: false,
+        opacity: 0.9
+      });
+      const shadow = new THREE.Mesh(new THREE.PlaneGeometry(width, width), material);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.set(0, box.min.y + 0.003, 0);
+      v.scene.add(shadow);
+      v.shadow = shadow;
+    }
+
+    function disposeInspectionObject(root) {
+      if (!root) return;
+      root.traverse((child) => {
+        if (child.geometry && typeof child.geometry.dispose === 'function') {
+          child.geometry.dispose();
+        }
+        if (!child.material) return;
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((material) => {
+          if (!material) return;
+          Object.keys(material).forEach((key) => {
+            const value = material[key];
+            if (value && value.isTexture && value !== SHADOW_TEXTURE && typeof value.dispose === 'function') {
+              value.dispose();
+            }
+          });
+          if (typeof material.dispose === 'function') material.dispose();
+        });
+      });
+    }
+
+    function clearInspectionContent() {
+      const v = inspectionViewer;
+      if (!v) return;
+      if (v.content) {
+        v.scene.remove(v.content);
+        disposeInspectionObject(v.content);
+        v.content = null;
+      }
+      if (v.shadow) {
+        v.scene.remove(v.shadow);
+        disposeInspectionObject(v.shadow);
+        v.shadow = null;
+      }
+      v.planeMesh = null;
+      v.planeShadow = null;
+      v.planeAspect = 0;
+    }
+
+    function inspectionFallback(message) {
+      const stage = document.getElementById('inspection-stage');
+      const fallback = document.getElementById('inspection-fallback');
+      if (fallback && message) fallback.textContent = message;
+      if (stage) stage.classList.add('has-fallback');
+    }
+
+    function openInspection(index) {
+      const clue = CLUES[index];
+      if (!clue) return;
+
+      currentInspectionIndex = index;
+      const overlay = document.getElementById('inspection-overlay');
+      const stage = document.getElementById('inspection-stage');
+      const sheet = document.getElementById('inspection-sheet');
+
+      const kicker = document.getElementById('inspection-kicker');
+      const title = document.getElementById('inspection-title');
+      const note = document.getElementById('inspection-note');
+      if (kicker) kicker.innerText = 'EVIDENCE · No. ' + String(index + 1).padStart(2, '0');
+      if (title) title.innerText = clue.name;
+      if (note) note.innerText = clue.desc || '';
+
+      if (stage) {
+        stage.classList.toggle('is-letter', index === 2);
+        stage.classList.remove('has-fallback');
+        if (index === 2) {
+          // Re-trigger the paper unfurl on every open.
+          stage.style.animation = 'none';
+          void stage.offsetWidth;
+          stage.style.animation = '';
+        }
+      }
+      if (sheet) sheet.scrollTop = 0;
+      if (overlay) overlay.classList.add('is-open');
+
+      inspectionToken++;
+      const token = inspectionToken;
+
+      let v = null;
+      try {
+        v = getInspectionViewer();
+      } catch (err) {
+        console.warn('Inspection viewer unavailable:', err);
+        v = null;
+      }
+      if (!v) {
+        inspectionFallback('3D evidence viewer unavailable');
+        return;
+      }
+      clearInspectionContent();
+      v.autoSpin = clue.type !== 'plane';
+      v.targetRotY = clue.type === 'plane' ? 0 : 0.4;
+      v.targetRotX = 0;
+
+      // The stage is already laid out (the letter sheet has its final height);
+      // size the canvas and start loading without waiting on a frame.
+      sizeInspectionRenderer(v);
+      loadInspectionContent(clue, token);
+      startInspectionLoop();
+    }
+
+    function loadInspectionContent(clue, token) {
+      const v = inspectionViewer;
+      if (!v) return;
+
+      if (clue.type === 'gltf') {
+        getGLTFLoader().load(clue.file, (gltf) => {
+          if (token !== inspectionToken || !inspectionViewer) {
+            // Stale load: free the parsed GLB (WebGL resources are not
+            // reclaimed by JS garbage collection).
+            disposeInspectionObject(gltf.scene);
+            return;
+          }
+          const view = inspectionViewer;
+          const root = gltf.scene;
+
+          applyEnvIntensity(root, 1.15);
+          ensureUv2(root);
+
+          const rawBox = new THREE.Box3().setFromObject(root);
+          const size = rawBox.getSize(new THREE.Vector3());
+          const center = rawBox.getCenter(new THREE.Vector3());
+          const largest = Math.max(size.x, size.y, size.z);
+          const scale = largest > 1e-6 ? 1 / largest : 1;
+          root.scale.setScalar(scale);
+          // Centre the prop on the origin; the ground shadow goes underneath.
+          root.position.set(-center.x * scale, -center.y * scale, -center.z * scale);
+
+          const group = new THREE.Group();
+          group.add(root);
+          group.updateMatrixWorld(true);
+          view.scene.add(group);
+          view.content = group;
+
+          // Park the prop so its most telling face is towards the camera on
+          // open: the bloodied side of the paperweight, the dial of the watch.
+          const startYaw = INSPECTION_START_YAW[currentInspectionIndex] || 0;
+          group.rotation.y = startYaw;
+          if (view.targetRotY !== undefined) view.targetRotY = startYaw;
+
+          const box = new THREE.Box3().setFromObject(group);
+          fitInspectionCamera(view);
+          addInspectionGroundShadow(view, box);
+        }, undefined, (err) => {
+          if (token !== inspectionToken) return;
+          console.warn('Could not load inspection model:', clue.file, err);
+          inspectionFallback('Evidence model unavailable');
+        });
+        return;
+      }
+
+      // Flat PNG decal: one textured plane sized to the sheet's real aspect.
+      new THREE.TextureLoader().load(clue.file, (texture) => {
+        if (token !== inspectionToken || !inspectionViewer) {
+          texture.dispose();
+          return;
+        }
+        const view = inspectionViewer;
+        texture.encoding = THREE.sRGBEncoding;
+
+        const image = texture.image || {};
+        const aspect = (image.width && image.height) ? image.width / image.height : 1;
+        view.planeAspect = aspect;
+
+        const material = new THREE.MeshBasicMaterial({
+          map: texture,
+          transparent: true,
+          side: THREE.DoubleSide,
+          depthWrite: false
+        });
+        const plane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material);
+        ensureUv2(plane);
+
+        const shadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 1),
+          new THREE.MeshBasicMaterial({
+            map: getShadowTexture(),
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.6
+          })
+        );
+
+        const group = new THREE.Group();
+        group.add(shadow);
+        group.add(plane);
+        view.scene.add(group);
+        view.content = group;
+        view.planeMesh = plane;
+        view.planeShadow = shadow;
+        layoutInspectionPlane(view);
+      }, undefined, (err) => {
+        if (token !== inspectionToken) return;
+        console.warn('Could not load inspection decal:', clue.file, err);
+        inspectionFallback('Evidence image unavailable');
+      });
+    }
+
+    function startInspectionLoop() {
+      const v = inspectionViewer;
+      if (!v || v.running) return;
+      v.running = true;
+      v.last = performance.now();
+
+      const step = () => {
+        const view = inspectionViewer;
+        if (!view || !view.running) return;
+        const now = performance.now();
+        const dt = Math.min(0.05, Math.max(0, (now - view.last) / 1000));
+        view.last = now;
+
+        if (view.content) {
+          if (view.autoSpin) view.targetRotY += 0.28 * dt;
+          const ease = Math.min(1, dt * 9);
+          view.content.rotation.y += (view.targetRotY - view.content.rotation.y) * ease;
+          view.content.rotation.x += (view.targetRotX - view.content.rotation.x) * ease;
+        }
+        view.renderer.render(view.scene, view.camera);
+        view.raf = requestAnimationFrame(step);
+      };
+      v.raf = requestAnimationFrame(step);
+    }
+
+    function stopInspectionLoop() {
+      const v = inspectionViewer;
+      if (!v) return;
+      v.running = false;
+      if (v.raf) {
+        cancelAnimationFrame(v.raf);
+        v.raf = null;
+      }
+    }
+
+    function closeInspection() {
+      if (currentInspectionIndex === null) return;
+      currentInspectionIndex = null;
+      inspectionToken++;
+      stopInspectionLoop();
+      clearInspectionContent();
+
+      const overlay = document.getElementById('inspection-overlay');
+      if (overlay) overlay.classList.remove('is-open');
+      const stage = document.getElementById('inspection-stage');
+      if (stage) stage.classList.remove('is-letter', 'has-fallback');
+      // AR renderer/animation loop are untouched: the camera stays live.
+    }
+
+    function addToCaseFile() {
+      const index = currentInspectionIndex;
+      if (index !== null && CLUES[index] && !CLUES[index].found) {
+        CLUES[index].found = true;
+        const slot = document.getElementById(CLUES[index].slot);
+        if (slot) slot.classList.add('found');
+        updateEvidenceCounter();
+      }
+      closeInspection();
+    }
+
+    function bindInspectionOverlay() {
+      const overlay = document.getElementById('inspection-overlay');
+      if (!overlay || overlay._bound) return;
+      overlay._bound = true;
+
+      let startY = null;
+      let startX = 0;
+      let startScroll = 0;
+      let swipeClose = false;
+
+      overlay.addEventListener('pointerdown', (event) => {
+        const target = event.target;
+        // Anything except the rotating canvas and the action buttons can be
+        // the start of a dismiss swipe; a real scroll cancels it below.
+        const interactive = !!(target.closest &&
+          target.closest('#inspection-canvas, .inspection-actions, button, a'));
+        swipeClose = !!(target.closest && !interactive);
+        startY = event.clientY;
+        startX = event.clientX;
+        const sheet = document.getElementById('inspection-sheet');
+        startScroll = sheet ? sheet.scrollTop : 0;
+      }, { passive: true });
+
+      overlay.addEventListener('pointerup', (event) => {
+        if (startY === null) return;
+        const dy = event.clientY - startY;
+        const dx = event.clientX - startX;
+        const sheet = document.getElementById('inspection-sheet');
+        const scrolled = !!(sheet && Math.abs(sheet.scrollTop - startScroll) > 4);
+        startY = null;
+        if (!swipeClose || scrolled) return;
+        if (dy > 70 && Math.abs(dx) < dy) closeInspection();
+      });
+
+      window.addEventListener('resize', () => {
+        if (!inspectionViewer || !inspectionViewer.running) return;
+        sizeInspectionRenderer(inspectionViewer);
+        if (inspectionViewer.planeAspect) layoutInspectionPlane(inspectionViewer);
+      });
     }
 
     function openDeductionModal() {
@@ -2356,6 +3250,66 @@
       } catch (err) { /* already stopped */ }
     }
 
+    /* ── Opening beds: rain loop + one phone ring (missing = silent) ─ */
+    function startIntroAmbience() {
+      stopAmbience();
+      stopPhoneRing();
+      try {
+        const entry = VOICE_MANIFEST.rain;
+        const bed = new Audio(entry ? entry.file : 'assets/voice/rain.mp3');
+        bed.loop = true;
+        bed.preload = 'auto';
+        bed.volume = sfxDucked ? 0.05 : 0.16;
+        bed.addEventListener('error', () => {
+          if (ambienceAudio === bed) ambienceAudio = null;
+        });
+        ambienceStarted = true;
+        ambienceAudio = bed;
+        const playPromise = bed.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // Missing file / autoplay refused: the intro simply goes quiet.
+            if (ambienceAudio === bed) ambienceAudio = null;
+          });
+        }
+      } catch (err) {
+        ambienceAudio = null;
+      }
+      playPhoneRing();
+    }
+
+    function playPhoneRing() {
+      stopPhoneRing();
+      try {
+        const entry = VOICE_MANIFEST.phone_ring;
+        const ring = new Audio(entry ? entry.file : 'assets/voice/phone_ring.mp3');
+        ring.preload = 'auto';
+        ring.volume = 0.55;
+        const clear = () => {
+          if (phoneRingAudio === ring) phoneRingAudio = null;
+        };
+        ring.addEventListener('ended', clear);
+        ring.addEventListener('error', clear);
+        phoneRingAudio = ring;
+        const playPromise = ring.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(clear);
+        }
+      } catch (err) {
+        phoneRingAudio = null;
+      }
+    }
+
+    function stopPhoneRing() {
+      if (!phoneRingAudio) return;
+      const ring = phoneRingAudio;
+      phoneRingAudio = null;
+      try {
+        ring.pause();
+        ring.currentTime = 0;
+      } catch (err) { /* already stopped */ }
+    }
+
     function layoutSubtitle() {
       const el = document.getElementById('subtitle');
       const tray = document.querySelector('.inventory-tray');
@@ -2464,64 +3418,127 @@
     }
 
     /* ══════════════════════════════════════════════════════════════
-       THREE-BEAT BRIEFING — between the Begin tap and the hunt
+       PHONE-CALL INTRO — one line at a time; tap anywhere to advance
        ══════════════════════════════════════════════════════════════ */
-    function showBriefing() {
+    function showIntro() {
       return new Promise((resolve) => {
-        briefingResolve = resolve;
-        briefingDone = false;
-        setBriefingBeat(1);
-        document.getElementById('briefing-screen').style.display = 'flex';
+        introResolve = resolve;
+        introDone = false;
+        introIndex = 0;
+        missionVisible = false;
+
+        const screen = document.getElementById('intro-screen');
+        const mission = document.getElementById('mission-card');
+        if (screen) {
+          screen.classList.add('is-open');
+          screen.classList.remove('is-mission');
+        }
+        if (mission) mission.classList.remove('is-open');
+
+        // First line is painted immediately; its voice starts after the
+        // iOS unlock promise settles (see initExperience).
+        renderIntroLine(0, false);
       });
     }
 
-    function setBriefingBeat(beat) {
-      briefingBeat = beat;
-      for (let i = 1; i <= 3; i++) {
-        const el = document.getElementById('briefing-beat-' + i);
-        if (el) el.style.display = i === beat ? 'flex' : 'none';
-      }
-      if (beat === 2) {
-        typeText(document.getElementById('briefing-summary'), BRIEFING_SUMMARY, 2);
-        playVoice('briefing');
-      } else {
-        cancelTypeText(document.getElementById('briefing-summary'));
-      }
+    function renderIntroLine(index, speak) {
+      const line = INTRO_DIALOGUE[index];
+      if (!line) return;
+
+      introIndex = index;
+      const who = line.who === 'you' ? 'you' : 'chief';
+      const speaker = document.getElementById('intro-speaker');
+      const text = document.getElementById('intro-line');
+      if (speaker) speaker.innerText = who === 'chief' ? 'Chief Inspector' : 'You';
+      if (text) text.innerText = line.line;
+
+      const chief = document.getElementById('portrait-chief');
+      const you = document.getElementById('portrait-you');
+      if (chief) chief.classList.toggle('is-active', who === 'chief');
+      if (you) you.classList.toggle('is-active', who === 'you');
+
+      if (speak && introVoiceUnlocked) playVoice(line.voice);
     }
 
-    function advanceBriefing() {
-      if (briefingDone) return;
-      if (briefingBeat < 3) {
-        setBriefingBeat(briefingBeat + 1);
-      } else {
-        finishBriefing();
+    function advanceIntro() {
+      if (introDone || missionVisible) return;
+      // A single tap = a single step. If this line's voice is still running,
+      // stopping it and advancing once makes that first tap "finish" the line
+      // rather than double-stepping past the next one.
+      stopVoice();
+      const next = introIndex + 1;
+      if (next >= INTRO_DIALOGUE.length) {
+        showMissionCard();
+        return;
       }
+      renderIntroLine(next, true);
     }
 
-    function skipBriefing() {
-      finishBriefing();
+    function showMissionCard() {
+      if (introDone) return;
+      missionVisible = true;
+      stopVoice();
+      if (subtitleTimer) {
+        clearTimeout(subtitleTimer);
+        subtitleTimer = null;
+      }
+      hideSubtitle();
+      stopPhoneRing();
+      const screen = document.getElementById('intro-screen');
+      const mission = document.getElementById('mission-card');
+      if (screen) screen.classList.add('is-mission');
+      if (mission) mission.classList.add('is-open');
     }
 
-    function finishBriefing(instant) {
-      if (briefingDone) return;
-      briefingDone = true;
-      cancelTypeText(document.getElementById('briefing-summary'));
-      const screen = document.getElementById('briefing-screen');
-      if (screen) screen.style.display = 'none';
-      if (!instant) {
-        stopVoice();
-        if (subtitleTimer) {
-          clearTimeout(subtitleTimer);
-          subtitleTimer = null;
-        }
-        hideSubtitle();
+    function closeIntroUI() {
+      stopPhoneRing();
+      stopVoice();
+      if (subtitleTimer) {
+        clearTimeout(subtitleTimer);
+        subtitleTimer = null;
       }
-      const resolve = briefingResolve;
-      briefingResolve = null;
+      hideSubtitle();
+      const screen = document.getElementById('intro-screen');
+      const mission = document.getElementById('mission-card');
+      if (screen) screen.classList.remove('is-open', 'is-mission');
+      if (mission) mission.classList.remove('is-open');
+      missionVisible = false;
+    }
+
+    // Skip, mission-card Begin, and the last tap all land here.
+    function finishIntro() {
+      if (introDone) return;
+      introDone = true;
+      closeIntroUI();
+      // Hand the bed over from the opening rain to the hunt's room tone.
+      stopAmbience();
+      startAmbience();
+      const resolve = introResolve;
+      introResolve = null;
       if (resolve) resolve();
     }
 
+    // Camera-failure teardown: hide the intro without starting the hunt.
+    function cancelIntro() {
+      if (introDone) return;
+      introDone = true;
+      closeIntroUI();
+      stopAmbience();
+      const resolve = introResolve;
+      introResolve = null;
+      if (resolve) resolve();
+    }
+
+    function skipIntro() {
+      finishIntro();
+    }
+
+    function beginHunt() {
+      finishIntro();
+    }
+
     window.addEventListener('resize', layoutSubtitle);
+    bindInspectionOverlay();
     preloadVoice();
   </script>
 </body>
