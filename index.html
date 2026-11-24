@@ -13,13 +13,17 @@
 
   <style>
     :root {
-      --ink: #0b0d10;
-      --bone: #e8e2d4;
-      --brass: #c9a227;
-      --oxblood: #7a1f2b;
-      --fog: #8b8b84;
-      --panel: rgba(11, 13, 16, 0.90);
-      --rule: rgba(201, 162, 39, 0.28);
+      --ink:    #14100c;   /* base            */
+      --sepia:  #2a1f16;   /* panels          */
+      --amber:  #c8963e;   /* accents, timer  */
+      --bone:   #e8ddc8;   /* primary text    */
+      --blood:  #6e1b1b;   /* failure, low time */
+      --fog:    #9a8f7d;   /* secondary text  */
+      /* Legacy aliases so the existing case-file rules keep one palette. */
+      --brass: var(--amber);
+      --oxblood: var(--blood);
+      --panel: rgba(20, 16, 12, 0.92);
+      --rule: rgba(200, 150, 62, 0.30);
       --serif: Georgia, 'Times New Roman', serif;
       --mono: 'Courier New', ui-monospace, monospace;
     }
@@ -85,7 +89,7 @@
     .top-bar {
       display: flex;
       justify-content: space-between;
-      align-items: flex-end;
+      align-items: center;
       gap: 12px;
       background: var(--panel);
       border: 1px solid var(--rule);
@@ -205,7 +209,7 @@
     }
     .clue-slot.found .clue-icon-box {
       border-color: var(--brass);
-      background: rgba(201, 162, 39, 0.12);
+      background: rgba(200, 150, 62, 0.12);
       color: var(--brass);
     }
 
@@ -295,7 +299,7 @@
     .modal-overlay {
       position: absolute;
       inset: 0;
-      background: rgba(4, 5, 7, 0.84);
+      background: rgba(10, 7, 5, 0.88);
       z-index: 50;
       display: none;
       align-items: center;
@@ -361,6 +365,11 @@
       text-transform: uppercase;
     }
 
+    #deduction-list-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
     .deduction-list {
       display: flex;
       flex-direction: column;
@@ -383,7 +392,7 @@
     }
     .choice-btn:hover,
     .choice-btn:active {
-      background: rgba(201, 162, 39, 0.12);
+      background: rgba(200, 150, 62, 0.12);
       color: var(--bone);
     }
 
@@ -409,7 +418,7 @@
       padding: 24px;
       text-align: center;
       background:
-        radial-gradient(circle at 50% 28%, rgba(201, 162, 39, 0.08), rgba(0, 0, 0, 0) 58%),
+        radial-gradient(circle at 50% 28%, rgba(200, 150, 62, 0.10), rgba(0, 0, 0, 0) 58%),
         var(--ink);
     }
     .start-card {
@@ -467,6 +476,397 @@
       color: var(--fog);
       opacity: 0.8;
     }
+
+    /* ── Dossier header (HUD as a case file) ─────────────────────── */
+    .dossier-header { display: flex; flex-direction: column; }
+    .dossier-bar {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 8px;
+      border-bottom: none;
+      border-radius: 2px 2px 0 0;
+    }
+    .dossier-bar .dossier-left { justify-self: start; }
+    .dossier-bar .dossier-center { justify-self: center; }
+    .dossier-bar .timer-badge { justify-self: end; }
+    .dossier-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .dossier-case {
+      font-family: var(--serif);
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--bone);
+      white-space: nowrap;
+    }
+    .dossier-sub {
+      font-family: var(--mono);
+      font-size: 0.45rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--fog);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .dossier-center { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+    .dossier-label {
+      font-family: var(--mono);
+      font-size: 0.44rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--fog);
+    }
+    .evidence-count {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+    .brass-rule {
+      height: 2px;
+      background: linear-gradient(90deg, rgba(200, 150, 62, 0) 0%, var(--amber) 14%, var(--amber) 86%, rgba(200, 150, 62, 0) 100%);
+      opacity: 0.55;
+    }
+
+    /* ── Three-beat briefing ─────────────────────────────────────── */
+    .briefing-screen {
+      position: absolute;
+      inset: 0;
+      z-index: 110;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      overflow-y: auto;
+      background:
+        radial-gradient(circle at 50% 30%, rgba(200, 150, 62, 0.10), rgba(0, 0, 0, 0) 62%),
+        var(--ink);
+    }
+    .briefing-card {
+      position: relative;
+      width: 100%;
+      max-width: 420px;
+      min-height: 380px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      border: 1px solid var(--rule);
+      padding: 30px 22px 26px;
+      cursor: pointer;
+      background:
+        repeating-linear-gradient(0deg, rgba(232, 221, 200, 0.022) 0 1px, transparent 1px 3px),
+        radial-gradient(circle at 30% 12%, rgba(200, 150, 62, 0.10), transparent 60%),
+        linear-gradient(160deg, rgba(42, 31, 22, 0.92), rgba(20, 16, 12, 0.96));
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.65), inset 0 0 60px rgba(0, 0, 0, 0.5);
+    }
+    /* rotated dossier stamp, top-right of the card */
+    .briefing-card::after {
+      content: 'CONFIDENTIAL';
+      position: absolute;
+      top: 16px;
+      right: -10px;
+      transform: rotate(-14deg);
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.22em;
+      color: rgba(110, 27, 27, 0.85);
+      border: 1px solid rgba(110, 27, 27, 0.55);
+      border-radius: 2px;
+      padding: 3px 7px;
+      pointer-events: none;
+    }
+    .briefing-meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--mono);
+      font-size: 0.5rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: rgba(232, 221, 200, 0.45);
+      border-bottom: 1px solid var(--rule);
+      padding-bottom: 8px;
+      margin-bottom: 2px;
+    }
+    .redact {
+      background: rgba(232, 221, 200, 0.16);
+      color: transparent;
+      border-radius: 1px;
+      user-select: none;
+    }
+    .briefing-beat {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeIn 0.32s ease;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .briefing-stamp {
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--amber);
+      text-align: center;
+    }
+    .briefing-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 1.7rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bone);
+      text-align: center;
+    }
+    .briefing-copy {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      line-height: 1.7;
+      letter-spacing: 0.01em;
+      color: rgba(232, 221, 200, 0.86);
+      text-wrap: pretty;
+    }
+    .briefing-copy.typed { color: var(--bone); min-height: 7em; }
+    .briefing-hint {
+      margin-top: 6px;
+      align-self: center;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border: 1px solid rgba(200, 150, 62, 0.55);
+      border-radius: 2px;
+      background: rgba(200, 150, 62, 0.10);
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--amber);
+      animation: hintPulse 2.2s ease-in-out infinite;
+    }
+    @keyframes hintPulse {
+      0%, 100% { opacity: 0.72; }
+      50%      { opacity: 1; }
+    }
+    .briefing-skip {
+      position: absolute;
+      top: -38px;
+      right: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 32px;
+      padding: 7px 12px;
+      background: none;
+      border: 1px solid rgba(232, 221, 200, 0.22);
+      border-radius: 2px;
+      color: rgba(232, 221, 200, 0.6);
+      font-family: var(--mono);
+      font-size: 0.52rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      text-decoration: none;
+      cursor: pointer;
+      transition: color 0.15s ease, border-color 0.15s ease;
+    }
+    .briefing-skip:hover,
+    .briefing-skip:active {
+      color: var(--amber);
+      border-color: rgba(200, 150, 62, 0.6);
+    }
+    .thumbprint-strip {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      padding: 8px 2px;
+    }
+    .thumbprint {
+      flex: 0 0 auto;
+      width: 34px;
+      height: 40px;
+      border: 1px solid var(--fog);
+      border-radius: 50% 50% 46% 46%;
+      background: repeating-radial-gradient(ellipse at 50% 55%, rgba(154, 143, 125, 0.55) 0 1px, rgba(0, 0, 0, 0) 1px 4px);
+      opacity: 0.75;
+      transform: rotate(-8deg);
+    }
+    .thumbprint-rule {
+      font-family: var(--mono);
+      font-size: 0.58rem;
+      line-height: 1.7;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: rgba(232, 221, 200, 0.78);
+    }
+    .thumbprint-rule b {
+      display: block;
+      font-weight: 400;
+      color: var(--amber);
+    }
+
+    /* ── Evidence acquisition stamp card ─────────────────────────── */
+    .stamp-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 45;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 26px;
+      background: radial-gradient(circle at 50% 45%, rgba(20, 16, 12, 0.55), rgba(20, 16, 12, 0.86));
+    }
+    .stamp-card {
+      position: relative;
+      width: 100%;
+      max-width: 350px;
+      padding: 26px 20px 20px;
+      background: linear-gradient(165deg, var(--sepia), var(--ink) 78%);
+      border: 1px solid var(--amber);
+      box-shadow: 0 22px 50px rgba(0, 0, 0, 0.7), inset 0 0 0 4px rgba(200, 150, 62, 0.08);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: stampIn 0.28s ease;
+    }
+    @keyframes stampIn {
+      from { opacity: 0; transform: scale(0.94); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    .stamp-confidential {
+      position: absolute;
+      top: 6px;
+      right: -8px;
+      transform: rotate(-11deg);
+      border: 3px double var(--blood);
+      color: var(--blood);
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 0.72rem;
+      letter-spacing: 0.3em;
+      padding: 5px 9px 4px;
+      opacity: 0.6;
+      pointer-events: none;
+      clip-path: polygon(0% 7%, 5% 0%, 96% 3%, 100% 10%, 99% 93%, 94% 100%, 5% 97%, 1% 90%);
+    }
+    .stamp-confidential::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(105deg, rgba(20, 16, 12, 0.7) 0 2px, rgba(0, 0, 0, 0) 2px 7px);
+      mix-blend-mode: multiply;
+    }
+    .stamp-kicker {
+      font-family: var(--serif);
+      font-size: 1.05rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--bone);
+      margin-top: 4px;
+    }
+    .stamp-number {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+    .stamp-name {
+      font-family: var(--serif);
+      font-size: 1.2rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--bone);
+    }
+    .stamp-note {
+      min-height: 5.2em;
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      line-height: 1.5;
+      letter-spacing: 0.01em;
+      color: var(--fog);
+    }
+    .stamp-hint {
+      margin-top: 6px;
+      align-self: center;
+      padding: 7px 16px;
+      border: 1px solid rgba(200, 150, 62, 0.5);
+      border-radius: 2px;
+      background: rgba(200, 150, 62, 0.1);
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--amber);
+    }
+
+    /* ── Artifact inspection image ───────────────────────────────── */
+    .artifact-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 42vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      background: linear-gradient(160deg, rgba(232, 221, 200, 0.07), rgba(0, 0, 0, 0.38));
+      border: 1px solid var(--rule);
+    }
+    .artifact-img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .artifact-img.is-hidden,
+    .artifact-placeholder.is-hidden { display: none; }
+    .artifact-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      padding: 16px;
+      text-align: center;
+    }
+    .artifact-glyph {
+      font-family: var(--serif);
+      font-size: 2.2rem;
+      letter-spacing: 0.1em;
+      color: var(--amber);
+      opacity: 0.8;
+    }
+    .artifact-note {
+      font-family: var(--mono);
+      font-size: 0.55rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--fog);
+      line-height: 1.5;
+    }
+
+    /* ── Accusation confirmation ─────────────────────────────────── */
+    .accuse-confirm {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      border-top: 1px solid var(--rule);
+      padding-top: 12px;
+    }
+    .confirm-actions { display: flex; gap: 10px; align-items: stretch; }
+    .confirm-actions .btn-primary { flex: 1; }
+    .confirm-actions .modal-close-btn { align-self: stretch; }
   </style>
 
   <script>
@@ -498,12 +898,19 @@
 
   <!-- HUD -->
   <div class="hud">
-    <div class="top-bar hud-interactive">
-      <div class="game-title">
-        <span class="case-no">Case File No. 001</span>
-        <span class="game-title-main">The Last Clue</span>
+    <div class="dossier-header">
+      <div class="top-bar dossier-bar hud-interactive">
+        <div class="dossier-left">
+          <span class="dossier-case">Case File 104-B</span>
+          <span class="dossier-sub">Homicide · Metropolitan Police</span>
+        </div>
+        <div class="dossier-center">
+          <span class="dossier-label">Evidence</span>
+          <span id="evidence-count" class="evidence-count">00 / 05</span>
+        </div>
+        <div id="timer" class="timer-badge">05:00</div>
       </div>
-      <div id="timer" class="timer-badge">05:00</div>
+      <div class="brass-rule" aria-hidden="true"></div>
     </div>
 
     <div class="tracking-status">
@@ -551,6 +958,18 @@
     </div>
   </div>
 
+  <!-- First-collection evidence stamp (auto-dismisses, tap to file) -->
+  <div id="stamp-card" class="stamp-overlay" onclick="dismissStamp()">
+    <div class="stamp-card">
+      <div class="stamp-confidential">CONFIDENTIAL</div>
+      <div class="stamp-kicker">Evidence Acquired</div>
+      <div id="stamp-number" class="stamp-number">No. 01</div>
+      <div id="stamp-name" class="stamp-name">Broken Watch</div>
+      <div id="stamp-note" class="stamp-note"></div>
+      <div class="stamp-hint">Tap to file</div>
+    </div>
+  </div>
+
   <!-- Narration subtitle: pinned above the inventory tray, above modals -->
   <div id="subtitle" class="subtitle-bar" aria-live="polite"></div>
 
@@ -560,6 +979,13 @@
       <div class="case-file-stamp">Case File</div>
       <div id="evidence-index" class="case-kicker">Evidence · No. 01</div>
       <div id="evidence-title" class="modal-title">Broken Watch</div>
+      <div id="artifact-frame" class="artifact-frame">
+        <img id="artifact-img" class="artifact-img is-hidden" alt="" />
+        <div id="artifact-placeholder" class="artifact-placeholder">
+          <span id="artifact-glyph" class="artifact-glyph">01</span>
+          <span class="artifact-note">Artifact image unavailable · case sketch on file</span>
+        </div>
+      </div>
       <div id="evidence-desc" class="modal-text">Evidence description...</div>
       <button class="modal-close-btn" onclick="closeModal()">Close File</button>
     </div>
@@ -568,16 +994,26 @@
   <!-- Final deduction -->
   <div id="deduction-modal" class="modal-overlay hud-interactive">
     <div class="modal-card">
-      <div class="case-kicker">Final Deduction</div>
-      <div class="modal-title">FINAL DETERMINATION</div>
-      <p class="modal-text">
-        A man has been found dead in his study. Five suspicious objects remain.
-        Which object was used as the murder weapon?
-      </p>
-      <div class="deduction-list">
-        <button class="choice-btn" onclick="makeDeduction('Broken glass')">01 · Broken Glass</button>
-        <button class="choice-btn" onclick="makeDeduction('Brass paperweight')">02 · Brass Paperweight</button>
-        <button class="choice-btn" onclick="makeDeduction('Broken watch')">03 · Broken Watch</button>
+      <div id="deduction-list-wrap">
+        <div class="case-kicker">Final Deduction</div>
+        <div class="modal-title">FINAL DETERMINATION</div>
+        <p class="modal-text">
+          A man has been found dead in his study. Five suspicious objects remain.
+          Which object was used as the murder weapon?
+        </p>
+        <div class="deduction-list">
+          <button class="choice-btn" onclick="selectSuspect('Broken glass')">01 · Broken Glass</button>
+          <button class="choice-btn" onclick="selectSuspect('Brass paperweight')">02 · Brass Paperweight</button>
+          <button class="choice-btn" onclick="selectSuspect('Broken watch')">03 · Broken Watch</button>
+        </div>
+      </div>
+      <div id="accuse-confirm" class="accuse-confirm">
+        <div class="case-kicker">Confirmation</div>
+        <p id="accuse-text" class="modal-text"></p>
+        <div class="confirm-actions">
+          <button class="btn-primary" onclick="confirmAccusation()">Confirm</button>
+          <button class="modal-close-btn" onclick="cancelAccusation()">Go Back</button>
+        </div>
       </div>
     </div>
   </div>
@@ -608,6 +1044,38 @@
     </div>
   </div>
 
+  <!-- Three-beat case briefing, between Begin and the hunt -->
+  <div id="briefing-screen" class="briefing-screen">
+    <div class="briefing-card" onclick="advanceBriefing()">
+      <button id="briefing-skip" class="briefing-skip" onclick="event.stopPropagation(); skipBriefing()">Skip briefing</button>
+
+      <div id="briefing-beat-1" class="briefing-beat">
+        <div class="briefing-meta">
+          <span>File 104-B</span><span>23:47 · 14 Nov</span><span>Det. <span class="redact">M. Hale</span></span>
+        </div>
+        <div class="briefing-stamp">Homicide · Metropolitan Police</div>
+        <h2 class="briefing-title">Case File 104-B</h2>
+        <div class="thumbprint-strip">
+          <div class="thumbprint" aria-hidden="true"></div>
+          <div class="thumbprint-rule">Rule one: every print is filed with the case.<b>No evidence, no accusation.</b></div>
+        </div>
+        <div class="briefing-hint">Tap to continue</div>
+      </div>
+
+      <div id="briefing-beat-2" class="briefing-beat">
+        <div class="briefing-stamp">Case Summary</div>
+        <p id="briefing-summary" class="briefing-copy typed"></p>
+        <div class="briefing-hint">Tap to continue</div>
+      </div>
+
+      <div id="briefing-beat-3" class="briefing-beat">
+        <div class="briefing-stamp">The Study · 23:47</div>
+        <p class="briefing-copy">The study. 23:47. Five objects were disturbed.</p>
+        <button class="btn-primary" onclick="event.stopPropagation(); advanceBriefing()">Begin Search</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Synthesized SFX layer (kept separate from narration) -->
   <audio id="sfx-clue" src="assets/audio/clue_found.wav" preload="auto"></audio>
   <audio id="sfx-tick" src="assets/audio/tick.wav" preload="auto"></audio>
@@ -621,28 +1089,43 @@
        ══════════════════════════════════════════════════════════════ */
     const VOICE_MANIFEST = {
       intro:      { file: 'assets/voice/intro.mp3',      text: 'A man has been found dead in his study. Five objects remain. Identify the murder weapon.' },
+      briefing:   { file: 'assets/voice/briefing.mp3',   text: 'A man has been found dead in his study. Five objects remain. Scan the evidence cards, examine each clue, and identify the murder weapon before the case goes cold.' },
       clue_watch: { file: 'assets/voice/clue_watch.mp3', text: 'His watch stopped at twenty-three forty-five.' },
       clue_glass: { file: 'assets/voice/clue_glass.mp3', text: 'Glass on the floor. There was a struggle.' },
       clue_letter:{ file: 'assets/voice/clue_letter.mp3',text: 'Someone told him to keep quiet. He did not.' },
       clue_footprint:{ file:'assets/voice/clue_footprint.mp3', text: 'A footprint. Someone else was in this room.' },
       clue_paperweight:{ file:'assets/voice/clue_paperweight.mp3', text: 'Heavy. Brass. And blood in the seam.' },
       deduction:  { file: 'assets/voice/deduction.mp3',  text: 'Name the weapon.' },
+      confirm:    { file: 'assets/voice/confirm.mp3',    text: 'Naming the weapon closes the case. Are you certain, Detective?' },
       solved:     { file: 'assets/voice/solved.mp3',     text: 'The paperweight. Case closed, Detective.' },
       failed:     { file: 'assets/voice/failed.mp3',     text: 'That is not the weapon. Look again.' },
     };
 
     /* ══════════════════════════════════════════════════════════════
        AR PLACEMENT — card units (card ≈ 1.0 wide, XY is the card
-       plane, +Z points at the camera). Offsets beyond ±0.5 are valid:
-       the prop rests on the real surface beside the physical card.
+       plane, +Z points at the camera). Every clue now sits ON the
+       card in a near-centre scatter, away from the printed number.
        ══════════════════════════════════════════════════════════════ */
     const AR_OFFSETS = [
-      [-0.62,  0.10],  // 0 broken watch       — left of card
-      [ 0.62,  0.10],  // 1 broken glass       — right of card
-      [-0.58, -0.34],  // 2 threatening letter — lower left
-      [ 0.58, -0.34],  // 3 muddy footprint    — lower right
-      [ 0.00,  0.66],  // 4 brass paperweight  — above card
+      [-0.16,  0.20],  // 0 watch
+      [ 0.18,  0.18],  // 1 glass
+      [-0.17, -0.19],  // 2 letter
+      [ 0.17, -0.20],  // 3 footprint
+      [ 0.00,  0.00],  // 4 paperweight, centre
     ];
+
+    // Desired projected height of a clue relative to the projected card.
+    const AR_RATIOS = [1.15, 1.10, 1.05, 1.10, 1.20];
+
+    // Adaptive-scale limits, expressed against the base load scale.
+    const AR_SCALE_MIN = 0.5;
+    const AR_SCALE_MAX = 4.0;
+    const AR_PX_MAX = 0.55; // of viewport height
+    const AR_PX_MIN = 0.06; // of viewport height
+
+    // 'model' — the authored GLB / decal props (default).
+    // 'photo' — framed artifacts/<id>.png billboards, same adaptive scale.
+    const CLUE_DISPLAY_MODE = 'model';
 
     // Largest bounding-box dimension for each spawn-in model (card units).
     const AR_TARGET_SIZES = [0.24, 0.22, 0.24, 0.26, 0.20];
@@ -747,6 +1230,20 @@
     let timerInterval = null;
     let currentActiveClueIndex = null;
 
+    // Briefing / stamp / accusation / ambience state.
+    let briefingBeat = 0;
+    let briefingResolve = null;
+    let briefingDone = false;
+    let stampTimer = null;
+    let pendingAccusation = null;
+    let ambienceAudio = null;
+    let ambienceStarted = false;
+    let artifactToken = 0;
+
+    const BRIEFING_SUMMARY =
+      'A man has been found dead in his study. Five objects remain. ' +
+      'Scan the evidence cards, examine each clue, and identify the murder weapon before the case goes cold.';
+
     /* ── Start ─────────────────────────────────────────────────── */
     async function initExperience(mode) {
       if (mode !== 'ar' || experienceRunning) return;
@@ -764,15 +1261,27 @@
         // These are still inside the click gesture: unlock iOS audio first.
         const unlockPromise = unlockVoice();
         unlockSfx();
+        startAmbience();
         await unlockPromise;
         playVoice('intro');
 
-        await initARScene();
+        // Camera comes up behind the briefing; the hunt starts when the
+        // player finishes (or skips) the three beats.
+        const arPromise = initARScene();
+        // If the camera dies while the briefing is up, tear the briefing
+        // down at once so the start-screen error is not hidden behind it
+        // and the player is not stranded on beats for a hunt that never starts.
+        arPromise.catch(() => {
+          try { finishBriefing(true); } catch (e) { /* teardown is best-effort */ }
+        });
+        await showBriefing();
+        await arPromise;
         startTimer();
       } catch (err) {
         console.error('AR start failed:', err);
         experienceRunning = false;
 
+        finishBriefing(true);
         resetAR();
 
         const detail = err && (err.message || err.name) ? (err.message || err.name) : 'unknown error';
@@ -807,6 +1316,7 @@
       camera = c;
 
       setupLighting(scene);
+      applyEnvironment(renderer, scene);
 
       CLUES.forEach((clue, index) => {
         const anchor = mindarThree.addAnchor(index);
@@ -817,10 +1327,14 @@
         outer.userData = {
           clueIndex: index,
           isAR: true,
+          anchor: anchor,
           baseZ: 0,
           baseInnerZ: 0,
           spin: null,
           inner: null,
+          scaleTarget: null,
+          shadowMesh: null,
+          visualScale: 1,
           bounceInterval: null
         };
         anchor.group.add(outer);
@@ -922,6 +1436,9 @@
       camera = null;
       clickableObjects = [];
       stopVoice();
+      stopAmbience();
+      dismissStamp();
+      updateEvidenceCounter();
       hideSubtitle();
       const container = document.getElementById('ar-container');
       if (container) {
@@ -996,7 +1513,111 @@
       return sharedGLTFLoader;
     }
 
+    function roundedRectPath(path, x, y, w, h, r) {
+      const radius = Math.max(0, Math.min(r, Math.min(w, h) / 2));
+      path.moveTo(x + radius, y);
+      path.lineTo(x + w - radius, y);
+      path.quadraticCurveTo(x + w, y, x + w, y + radius);
+      path.lineTo(x + w, y + h - radius);
+      path.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      path.lineTo(x + radius, y + h);
+      path.quadraticCurveTo(x, y + h, x, y + h - radius);
+      path.lineTo(x, y + radius);
+      path.quadraticCurveTo(x, y, x + radius, y);
+      return path;
+    }
+
+    // CLUE_DISPLAY_MODE === 'photo' — framed artifact billboards on the card.
+    // Missing PNG falls back to the authored model with no user-visible error.
+    function loadPhotoClue(clue, index, outer, shadowHost) {
+      const url = 'assets/artifacts/' + clue.id + '.png';
+      new THREE.TextureLoader().load(url, (texture) => {
+        texture.encoding = THREE.sRGBEncoding;
+
+        const board = new THREE.Group();
+        const baseSize = 0.34;
+        const frameThickness = 0.014;
+        const radius = 0.035;
+        const innerSize = baseSize - frameThickness * 2;
+
+        // Brass hairline frame: rounded square ring (shape with a hole).
+        const frameShape = new THREE.Shape();
+        roundedRectPath(frameShape, -baseSize / 2, -baseSize / 2, baseSize, baseSize, radius);
+        const frameHole = new THREE.Path();
+        roundedRectPath(
+          frameHole,
+          -innerSize / 2,
+          -innerSize / 2,
+          innerSize,
+          innerSize,
+          Math.max(0.004, radius - frameThickness)
+        );
+        frameShape.holes.push(frameHole);
+        const frameMesh = new THREE.Mesh(
+          new THREE.ShapeGeometry(frameShape, 12),
+          new THREE.MeshBasicMaterial({
+            color: 0xc8963e,
+            side: THREE.DoubleSide,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false
+          })
+        );
+        frameMesh.position.z = 0.005;
+
+        const photoMesh = new THREE.Mesh(
+          new THREE.PlaneGeometry(innerSize, innerSize),
+          new THREE.MeshBasicMaterial({
+            map: texture,
+            transparent: true,
+            side: THREE.DoubleSide,
+            depthWrite: false
+          })
+        );
+        photoMesh.position.z = 0.003;
+
+        // The visible billboard is measured for the adaptive ratio; the soft
+        // drop shadow lives on the same scale host but must not inflate the box.
+        const visual = new THREE.Group();
+        visual.add(frameMesh);
+        visual.add(photoMesh);
+        board.add(visual);
+
+        // Soft drop shadow behind the billboard, kept on the card surface.
+        const dropShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(baseSize * 1.5, baseSize * 1.5),
+          new THREE.MeshBasicMaterial({
+            map: getShadowTexture(),
+            transparent: true,
+            depthWrite: false,
+            opacity: 0.55
+          })
+        );
+        dropShadow.position.set(0.004, -0.004, -0.004);
+        board.add(dropShadow);
+
+        outer.add(board);
+        outer.userData.inner = board;
+        outer.userData.scaleTarget = board;
+        outer.userData.measureTarget = visual;
+        outer.userData.baseInnerZ = 0;
+        outer.userData.shadowMesh = addContactShadow(shadowHost, baseSize, baseSize, clue.shadow);
+        clickableObjects.push(outer);
+      }, undefined, () => {
+        // No photograph on file: silently use the 3D model instead.
+        loadModelClue(clue, index, outer, shadowHost);
+      });
+    }
+
     function loadSingleClue(clue, index, outer, shadowHost) {
+      if (CLUE_DISPLAY_MODE === 'photo') {
+        loadPhotoClue(clue, index, outer, shadowHost);
+      } else {
+        loadModelClue(clue, index, outer, shadowHost);
+      }
+    }
+
+    function loadModelClue(clue, index, outer, shadowHost) {
       const gltfLoader = getGLTFLoader();
       const textureLoader = new THREE.TextureLoader();
 
@@ -1045,10 +1666,11 @@
           outer.add(spin);
           outer.userData.spin = spin;
           outer.userData.inner = inner;
+          outer.userData.scaleTarget = spin;
           outer.userData.baseInnerZ = inner.position.z;
 
           // Ground shadow: ~1.6× the model's on-card XY footprint.
-          addContactShadow(shadowHost, size.x, size.y, clue.shadow);
+          outer.userData.shadowMesh = addContactShadow(shadowHost, size.x, size.y, clue.shadow);
 
           clickableObjects.push(outer);
         }, undefined, (err) => {
@@ -1075,9 +1697,10 @@
           outer.add(mesh);
 
           outer.userData.inner = mesh;
+          outer.userData.scaleTarget = mesh;
           outer.userData.baseInnerZ = 0.003;
 
-          addContactShadow(shadowHost, size[0], size[1], clue.shadow);
+          outer.userData.shadowMesh = addContactShadow(shadowHost, size[0], size[1], clue.shadow);
 
           clickableObjects.push(outer);
         }, undefined, (err) => {
@@ -1096,8 +1719,164 @@
       target.add(dirLight);
     }
 
+    // Metallic PBR surfaces have nothing to reflect without an environment map
+    // and render near-black. This paints a dim brown room with one warm window
+    // and a cool bounce, then pre-filters it so brass and steel read as metal.
+    function applyEnvironment(renderer, scene) {
+      if (!renderer || !scene) return;
+      try {
+        const w = 512, h = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = w; canvas.height = h;
+        const ctx = canvas.getContext('2d');
+
+        const base = ctx.createLinearGradient(0, 0, 0, h);
+        base.addColorStop(0.00, '#1a1410');
+        base.addColorStop(0.45, '#3a2a1c');
+        base.addColorStop(0.62, '#221812');
+        base.addColorStop(1.00, '#080605');
+        ctx.fillStyle = base;
+        ctx.fillRect(0, 0, w, h);
+
+        const warm = ctx.createRadialGradient(w * 0.28, h * 0.32, 6, w * 0.28, h * 0.32, h * 0.7);
+        warm.addColorStop(0, 'rgba(255,214,150,1)');
+        warm.addColorStop(0.3, 'rgba(230,168,92,0.7)');
+        warm.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = warm;
+        ctx.fillRect(0, 0, w, h);
+
+        const cool = ctx.createRadialGradient(w * 0.84, h * 0.55, 8, w * 0.84, h * 0.55, h * 0.55);
+        cool.addColorStop(0, 'rgba(150,190,255,0.5)');
+        cool.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = cool;
+        ctx.fillRect(0, 0, w, h);
+
+        const tex = new THREE.CanvasTexture(canvas);
+        tex.mapping = THREE.EquirectangularReflectionMapping;
+        if ('encoding' in tex) tex.encoding = THREE.sRGBEncoding;
+
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        pmrem.compileEquirectangularShader();
+        scene.environment = pmrem.fromEquirectangular(tex).texture;
+        pmrem.dispose();
+        tex.dispose();
+
+        if ('toneMapping' in renderer) {
+          renderer.toneMapping = THREE.ACESFilmicToneMapping;
+          renderer.toneMappingExposure = 1.15;
+        }
+      } catch (err) {
+        console.warn('Environment map skipped:', err);
+      }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       ADAPTIVE CLUE SCALE
+       The card and its clue are projected through the same camera, so
+       their projected pixel heights already carry distance and
+       foreshortening. Drive that ratio each frame instead of a fixed
+       world scale; AR_TARGET_SIZES stays the base load size.
+       ══════════════════════════════════════════════════════════════ */
+    const _projVec = new THREE.Vector3();
+    const _camSpace = new THREE.Vector3();
+    const _clueBox = new THREE.Box3();
+    const _cardCorners = [
+      new THREE.Vector3(-0.5, -0.5, 0),
+      new THREE.Vector3( 0.5, -0.5, 0),
+      new THREE.Vector3( 0.5,  0.5, 0),
+      new THREE.Vector3(-0.5,  0.5, 0),
+    ];
+
+    // Pixel height of a world-space Box3, from its eight projected corners.
+    function projectedBoxPx(box) {
+      const min = box.min;
+      const max = box.max;
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < 8; i++) {
+        _projVec.set(
+          (i & 1) ? max.x : min.x,
+          (i & 2) ? max.y : min.y,
+          (i & 4) ? max.z : min.z
+        );
+        _camSpace.copy(_projVec).applyMatrix4(camera.matrixWorldInverse);
+        if (!isFinite(_camSpace.z) || _camSpace.z > -0.001) return 0; // behind camera
+        _projVec.copy(_camSpace).applyMatrix4(camera.projectionMatrix);
+        if (!isFinite(_projVec.y)) return 0;
+        if (_projVec.y < minY) minY = _projVec.y;
+        if (_projVec.y > maxY) maxY = _projVec.y;
+      }
+      return (maxY - minY) * 0.5 * (window.innerHeight || 1);
+    }
+
+    // Pixel height of the marker card (1.0 × 1.0 card units) as projected.
+    function projectedCardPx(cardMatrixWorld) {
+      let minY = Infinity;
+      let maxY = -Infinity;
+      for (let i = 0; i < _cardCorners.length; i++) {
+        _camSpace.copy(_cardCorners[i]).applyMatrix4(cardMatrixWorld).applyMatrix4(camera.matrixWorldInverse);
+        if (!isFinite(_camSpace.z) || _camSpace.z > -0.001) return 0;
+        _projVec.copy(_camSpace).applyMatrix4(camera.projectionMatrix);
+        if (!isFinite(_projVec.y)) return 0;
+        if (_projVec.y < minY) minY = _projVec.y;
+        if (_projVec.y > maxY) maxY = _projVec.y;
+      }
+      return (maxY - minY) * 0.5 * (window.innerHeight || 1);
+    }
+
+    function adaptiveScaleFor(outer) {
+      const data = outer && outer.userData;
+      if (!data || !data.anchor || !data.scaleTarget || !camera) return;
+      const group = data.anchor.group;
+      // Not tracking / anchor hidden: leave the prop exactly as it is.
+      if (!group || !group.visible || !group.matrixWorld) return;
+
+      const measureTarget = data.measureTarget || data.scaleTarget;
+      _clueBox.setFromObject(measureTarget);
+      if (_clueBox.isEmpty()) return;
+
+      const cluePx = projectedBoxPx(_clueBox);
+      const cardPx = projectedCardPx(group.matrixWorld);
+      if (!(cluePx > 0.5) || !(cardPx > 0.5) || !isFinite(cluePx) || !isFinite(cardPx)) return;
+
+      const viewportHeight = window.innerHeight || 1;
+      const ratio = AR_RATIOS[data.clueIndex] || 1.15;
+      const currentScale = data.visualScale > 0 ? data.visualScale : 1;
+
+      // Ratio drive: growth needed to make the clue R × the card height.
+      let targetScale = currentScale * ((ratio * cardPx) / cluePx);
+      if (!isFinite(targetScale) || targetScale <= 0) return;
+      targetScale = Math.min(AR_SCALE_MAX, Math.max(AR_SCALE_MIN, targetScale));
+
+      // Absolute readability guard, applied on the predicted pixel height.
+      const predictedPx = cluePx * (targetScale / currentScale);
+      const pxCeiling = viewportHeight * AR_PX_MAX;
+      const pxFloor = viewportHeight * AR_PX_MIN;
+      if (predictedPx > pxCeiling) {
+        targetScale *= pxCeiling / predictedPx;
+      } else if (predictedPx < pxFloor) {
+        targetScale *= pxFloor / predictedPx;
+      }
+      targetScale = Math.min(AR_SCALE_MAX, Math.max(AR_SCALE_MIN, targetScale));
+      if (!isFinite(targetScale)) return;
+
+      // Damped so a step closer or a tilt never pops.
+      data.visualScale = currentScale + (targetScale - currentScale) * 0.15;
+      data.scaleTarget.scale.setScalar(data.visualScale);
+      if (data.shadowMesh) data.shadowMesh.scale.setScalar(data.visualScale);
+    }
+
     function animateClues() {
       const time = performance.now() * 0.001;
+
+      // MindAR writes anchor.group.matrix from its tracking loop; force a
+      // world-matrix refresh so the projection below reads this frame's
+      // pose rather than the pose from load time.
+      if (scene) scene.updateMatrixWorld(true);
+      // Camera is static in MindAR, but refresh its inverse so the very first
+      // projected frame is exact rather than waiting for renderer.render().
+      if (camera) camera.updateMatrixWorld(true);
+
       clickableObjects.forEach((outer) => {
         const data = outer.userData;
         if (!data || data.clueIndex === undefined) return;
@@ -1114,6 +1893,8 @@
           // Glass: small Z bob towards the camera.
           inner.position.z = data.baseInnerZ + (Math.sin(time * 2) + 1) * 0.004;
         }
+
+        adaptiveScaleFor(outer);
       });
     }
 
@@ -1182,6 +1963,8 @@
         clue.found = true;
         document.getElementById('sfx-clue').play().catch(() => {});
         document.getElementById(clue.slot).classList.add('found');
+        updateEvidenceCounter();
+        showEvidenceStamp(index);
         playVoice(clue.voice);
       }
 
@@ -1195,6 +1978,64 @@
         const remaining = CLUES.filter((c) => !c.found).length;
         document.getElementById('status-text').innerText =
           'Evidence No. ' + String(index + 1).padStart(2, '0') + ' filed · ' + remaining + ' remaining';
+      }
+    }
+
+    function updateEvidenceCounter() {
+      const count = CLUES.filter((c) => c.found).length;
+      const el = document.getElementById('evidence-count');
+      if (el) {
+        el.innerText = String(count).padStart(2, '0') + ' / ' + String(CLUES.length).padStart(2, '0');
+      }
+    }
+
+    /* ── Evidence acquisition stamp (first collection only) ────── */
+    function showEvidenceStamp(index) {
+      const clue = CLUES[index];
+      if (!clue) return;
+      document.getElementById('stamp-number').innerText =
+        'No. ' + String(index + 1).padStart(2, '0');
+      document.getElementById('stamp-name').innerText = clue.name;
+      typeText(document.getElementById('stamp-note'), clue.desc, 1);
+      document.getElementById('stamp-card').style.display = 'flex';
+      if (stampTimer) clearTimeout(stampTimer);
+      stampTimer = setTimeout(dismissStamp, 2600);
+    }
+
+    function dismissStamp() {
+      if (stampTimer) {
+        clearTimeout(stampTimer);
+        stampTimer = null;
+      }
+      const card = document.getElementById('stamp-card');
+      if (card) card.style.display = 'none';
+      cancelTypeText(document.getElementById('stamp-note'));
+    }
+
+    /* ── Typewriter reveal (one character per frame by default) ── */
+    function typeText(el, text, charsPerFrame) {
+      if (!el) return;
+      cancelTypeText(el);
+      el.textContent = '';
+      const full = text || '';
+      const perFrame = Math.max(1, charsPerFrame || 1);
+      let shown = 0;
+      const step = () => {
+        shown = Math.min(full.length, shown + perFrame);
+        el.textContent = full.slice(0, shown);
+        if (shown < full.length) {
+          el._typeRaf = requestAnimationFrame(step);
+        } else {
+          el._typeRaf = null;
+        }
+      };
+      el._typeRaf = requestAnimationFrame(step);
+    }
+
+    function cancelTypeText(el) {
+      if (el && el._typeRaf) {
+        cancelAnimationFrame(el._typeRaf);
+        el._typeRaf = null;
       }
     }
 
@@ -1224,7 +2065,36 @@
       document.getElementById('evidence-index').innerText =
         'Evidence · No. ' + String(index + 1).padStart(2, '0');
       document.getElementById('evidence-desc').innerText = clue.desc;
+      setArtifactImage(clue);
       document.getElementById('evidence-modal').style.display = 'flex';
+    }
+
+    // artifacts/<id>.png is optional; a 404 silently restores the styled sketch.
+    function setArtifactImage(clue) {
+      const img = document.getElementById('artifact-img');
+      const placeholder = document.getElementById('artifact-placeholder');
+      const glyph = document.getElementById('artifact-glyph');
+      if (!img || !clue) return;
+
+      const token = ++artifactToken;
+      if (glyph) glyph.innerText = clue.icon;
+      img.alt = clue.name + ' artifact';
+      img.classList.add('is-hidden');
+      if (placeholder) placeholder.classList.remove('is-hidden');
+
+      img.onload = () => {
+        if (token !== artifactToken) return;
+        img.classList.remove('is-hidden');
+        if (placeholder) placeholder.classList.add('is-hidden');
+      };
+      img.onerror = () => {
+        if (token !== artifactToken) return;
+        img.classList.add('is-hidden');
+        if (placeholder) placeholder.classList.remove('is-hidden');
+      };
+
+      img.src = 'assets/artifacts/' + clue.id + '.png';
+      if (img.complete && img.naturalWidth > 0) img.onload();
     }
 
     function reinspect(index) {
@@ -1238,8 +2108,41 @@
     }
 
     function openDeductionModal() {
+      pendingAccusation = null;
+      const list = document.getElementById('deduction-list-wrap');
+      const confirm = document.getElementById('accuse-confirm');
+      if (list) list.style.display = 'flex';
+      if (confirm) confirm.style.display = 'none';
       document.getElementById('deduction-modal').style.display = 'flex';
       playVoice('deduction');
+    }
+
+    // Selecting a suspect only stages the accusation; CONFIRM commits it.
+    function selectSuspect(choice) {
+      pendingAccusation = choice;
+      const label = choice === 'Brass paperweight' ? 'brass paperweight' : choice.toLowerCase();
+      document.getElementById('accuse-text').innerText =
+        'You are naming the ' + label + '. This closes the case.';
+      const list = document.getElementById('deduction-list-wrap');
+      const confirm = document.getElementById('accuse-confirm');
+      if (list) list.style.display = 'none';
+      if (confirm) confirm.style.display = 'flex';
+      playVoice('confirm');
+    }
+
+    function confirmAccusation() {
+      if (!pendingAccusation) return;
+      const choice = pendingAccusation;
+      pendingAccusation = null;
+      makeDeduction(choice);
+    }
+
+    function cancelAccusation() {
+      pendingAccusation = null;
+      const list = document.getElementById('deduction-list-wrap');
+      const confirm = document.getElementById('accuse-confirm');
+      if (confirm) confirm.style.display = 'none';
+      if (list) list.style.display = 'flex';
     }
 
     function makeDeduction(choice) {
@@ -1249,6 +2152,7 @@
       const resultDesc = document.getElementById('result-desc');
 
       clearInterval(timerInterval);
+      stopAmbience();
 
       if (choice === 'Brass paperweight') {
         document.getElementById('sfx-solved').play().catch(() => {});
@@ -1277,13 +2181,23 @@
         const secs = (timerSeconds % 60).toString().padStart(2, '0');
         timerEl.innerText = mins + ':' + secs;
 
+        // Final minute: the clock starts ticking; the last 30 s push louder
+        // and turn blood-red (the pulse is the existing .timer-warning rule).
+        if (timerSeconds <= 60 && timerSeconds > 0) {
+          const tick = document.getElementById('sfx-tick');
+          if (tick) {
+            const tickBase = timerSeconds <= 30 ? 0.7 : 0.3;
+            tick.volume = tickBase * (sfxDucked ? 0.3 : 1);
+            tick.play().catch(() => {});
+          }
+        }
         if (timerSeconds <= 30) {
           timerEl.classList.add('timer-warning');
-          document.getElementById('sfx-tick').play().catch(() => {});
         }
 
         if (timerSeconds <= 0) {
           clearInterval(timerInterval);
+          stopAmbience();
           document.getElementById('sfx-wrong').play().catch(() => {});
           const resultTitle = document.getElementById('result-title');
           resultTitle.innerText = 'CASE UNSOLVED';
@@ -1399,6 +2313,47 @@
         const el = document.getElementById(id);
         if (el) el.volume = ducked ? 0.3 : 1;
       });
+      // The ambience bed ducks with the SFX under every voice line.
+      if (ambienceAudio) {
+        try {
+          ambienceAudio.volume = ducked ? 0.05 : 0.14;
+        } catch (err) { /* ambience stopped */ }
+      }
+    }
+
+    /* ── Optional ambient loop (missing file is a no-op) ───────── */
+    function startAmbience() {
+      if (ambienceStarted) return;
+      ambienceStarted = true;
+      try {
+        ambienceAudio = new Audio('assets/voice/ambience.mp3');
+        ambienceAudio.loop = true;
+        ambienceAudio.preload = 'auto';
+        ambienceAudio.volume = sfxDucked ? 0.05 : 0.14;
+        ambienceAudio.addEventListener('error', () => {
+          ambienceAudio = null;
+        });
+        const playPromise = ambienceAudio.play();
+        if (playPromise && typeof playPromise.catch === 'function') {
+          playPromise.catch(() => {
+            // No ambience file / autoplay refused: silently drop the bed.
+            ambienceAudio = null;
+          });
+        }
+      } catch (err) {
+        ambienceAudio = null;
+      }
+    }
+
+    function stopAmbience() {
+      ambienceStarted = false;
+      if (!ambienceAudio) return;
+      const audio = ambienceAudio;
+      ambienceAudio = null;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (err) { /* already stopped */ }
     }
 
     function layoutSubtitle() {
@@ -1506,6 +2461,64 @@
         setSfxDucking(false);
         subtitleForReadingDuration(entry.text);
       }
+    }
+
+    /* ══════════════════════════════════════════════════════════════
+       THREE-BEAT BRIEFING — between the Begin tap and the hunt
+       ══════════════════════════════════════════════════════════════ */
+    function showBriefing() {
+      return new Promise((resolve) => {
+        briefingResolve = resolve;
+        briefingDone = false;
+        setBriefingBeat(1);
+        document.getElementById('briefing-screen').style.display = 'flex';
+      });
+    }
+
+    function setBriefingBeat(beat) {
+      briefingBeat = beat;
+      for (let i = 1; i <= 3; i++) {
+        const el = document.getElementById('briefing-beat-' + i);
+        if (el) el.style.display = i === beat ? 'flex' : 'none';
+      }
+      if (beat === 2) {
+        typeText(document.getElementById('briefing-summary'), BRIEFING_SUMMARY, 2);
+        playVoice('briefing');
+      } else {
+        cancelTypeText(document.getElementById('briefing-summary'));
+      }
+    }
+
+    function advanceBriefing() {
+      if (briefingDone) return;
+      if (briefingBeat < 3) {
+        setBriefingBeat(briefingBeat + 1);
+      } else {
+        finishBriefing();
+      }
+    }
+
+    function skipBriefing() {
+      finishBriefing();
+    }
+
+    function finishBriefing(instant) {
+      if (briefingDone) return;
+      briefingDone = true;
+      cancelTypeText(document.getElementById('briefing-summary'));
+      const screen = document.getElementById('briefing-screen');
+      if (screen) screen.style.display = 'none';
+      if (!instant) {
+        stopVoice();
+        if (subtitleTimer) {
+          clearTimeout(subtitleTimer);
+          subtitleTimer = null;
+        }
+        hideSubtitle();
+      }
+      const resolve = briefingResolve;
+      briefingResolve = null;
+      if (resolve) resolve();
     }
 
     window.addEventListener('resize', layoutSubtitle);
