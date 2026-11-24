@@ -2,4 +2,7 @@
 cert.pem
 compile.html
 key.pem
+propshelf.html
+propview.html
+pwview.html
 serve_https.py
