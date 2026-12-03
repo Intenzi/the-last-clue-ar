@@ -141,8 +141,8 @@
       background: var(--panel);
       border: 1px solid var(--rule);
       border-radius: 2px;
-      padding: 5px 12px;
-      font-size: 0.62rem;
+      padding: 7px 14px;
+      font-size: 0.80rem;
       letter-spacing: 0.10em;
       text-transform: uppercase;
       color: var(--fog);
@@ -284,8 +284,8 @@
       border-radius: 2px;
       padding: 7px 12px;
       font-family: var(--mono);
-      font-size: 0.72rem;
-      line-height: 1.4;
+      font-size: 0.90rem;
+      line-height: 1.45;
       letter-spacing: 0.02em;
       color: var(--bone);
     }
@@ -493,7 +493,7 @@
     .dossier-left { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
     .dossier-case {
       font-family: var(--serif);
-      font-size: 0.78rem;
+      font-size: 0.92rem;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       color: var(--bone);
@@ -501,7 +501,7 @@
     }
     .dossier-sub {
       font-family: var(--mono);
-      font-size: 0.45rem;
+      font-size: 0.60rem;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--fog);
@@ -512,14 +512,14 @@
     .dossier-center { display: flex; flex-direction: column; align-items: center; gap: 1px; }
     .dossier-label {
       font-family: var(--mono);
-      font-size: 0.44rem;
+      font-size: 0.58rem;
       letter-spacing: 0.24em;
       text-transform: uppercase;
       color: var(--fog);
     }
     .evidence-count {
       font-family: var(--mono);
-      font-size: 0.82rem;
+      font-size: 1.04rem;
       font-weight: 700;
       letter-spacing: 0.12em;
       color: var(--amber);
@@ -768,7 +768,7 @@
     }
     .stamp-kicker {
       font-family: var(--serif);
-      font-size: 1.05rem;
+      font-size: 1.22rem;
       letter-spacing: 0.16em;
       text-transform: uppercase;
       color: var(--bone);
@@ -776,7 +776,7 @@
     }
     .stamp-number {
       font-family: var(--mono);
-      font-size: 0.72rem;
+      font-size: 0.88rem;
       font-weight: 700;
       letter-spacing: 0.24em;
       text-transform: uppercase;
@@ -784,7 +784,7 @@
     }
     .stamp-name {
       font-family: var(--serif);
-      font-size: 1.2rem;
+      font-size: 1.5rem;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--bone);
@@ -792,7 +792,7 @@
     .stamp-note {
       min-height: 5.2em;
       font-family: var(--mono);
-      font-size: 0.68rem;
+      font-size: 0.86rem;
       line-height: 1.5;
       letter-spacing: 0.01em;
       color: var(--fog);
@@ -805,8 +805,8 @@
       border-radius: 2px;
       background: rgba(200, 150, 62, 0.1);
       font-family: var(--mono);
-      font-size: 0.55rem;
-      letter-spacing: 0.18em;
+      font-size: 0.70rem;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--amber);
     }
@@ -1538,6 +1538,19 @@
     // Largest bounding-box dimension for each spawn-in model (card units).
     const AR_TARGET_SIZES = [0.24, 0.22, 0.24, 0.26, 0.20];
 
+    // How each prop is turned so it sits on the card.
+    // Most props are authored Y-up, so they get tipped 90 degrees to lie
+    // against the card with their top towards the viewer. The pocket watch is
+    // the exception: it is already authored with the dial facing the viewer,
+    // so tipping it points the dial away and you only see the case edge.
+    const AR_MODEL_FLIP_X = [
+      0,               // watch       — already dial-towards-viewer, leave flat
+      Math.PI / 2,     // glass       — flat in XZ, tip it to face the card
+      Math.PI / 2,     // letter      — plane clue, unused
+      Math.PI / 2,     // footprint   — plane clue, unused
+      Math.PI / 2      // paperweight — dome up, tip it to face the card
+    ];
+
     // Inspection viewer: yaw at which each prop opens, so its telling face
     // (blood on the paperweight, the dial on the watch) is towards the camera.
     const INSPECTION_START_YAW = [0.35, 0, 0, 0, -0.09];
@@ -2082,8 +2095,9 @@
           const spin = new THREE.Group();
           const inner = new THREE.Group();
 
-          // Model local +Y (up) becomes +Z (towards the viewer).
-          inner.rotation.x = Math.PI / 2;
+          // Model up-axis becomes the card's normal, per prop. The watch is
+          // the one that is already correct and must not be tipped.
+          inner.rotation.x = AR_MODEL_FLIP_X[index];
           inner.add(gltf.scene);
 
           gltf.scene.traverse((child) => {
@@ -2433,14 +2447,12 @@
         document.getElementById('sfx-clue').play().catch(() => {});
         document.getElementById(clue.slot).classList.add('found');
         updateEvidenceCounter();
-        // Stamp is the immediate feedback; the inspection sheet opens on the
-        // next tap of the clue (or of its inventory slot) — never both at once.
-        showEvidenceStamp(index);
         playVoice(clue.voice);
-      } else {
-        openInspection(index);
-        return;
       }
+
+      // One tap is the whole interaction: the clue opens in the inspection
+      // sheet straight away, whether it is new or already filed.
+      openInspection(index);
 
       const allFound = CLUES.every((c) => c.found);
       if (allFound) {
@@ -3112,6 +3124,7 @@
     let activeVoice = null;
     let sfxDucked = false;
     let subtitleTimer = null;
+    let introAutoTimer = null;
 
     function preloadVoice() {
       Object.keys(VOICE_MANIFEST).forEach((key) => {
@@ -3385,6 +3398,9 @@
         activeVoice = null;
         setSfxDucking(false);
         hideSubtitle();
+        // A finished line moves the scene on by itself, so the intro plays
+        // like a sequence instead of needing nine taps. A tap still skips.
+        scheduleIntroAdvance();
       };
       const onPause = () => {
         if (activeVoice !== audio) return;
@@ -3462,6 +3478,8 @@
 
     function advanceIntro() {
       if (introDone || missionVisible) return;
+      // a manual tap cancels any pending auto-advance
+      if (introAutoTimer) { clearTimeout(introAutoTimer); introAutoTimer = null; }
       // A single tap = a single step. If this line's voice is still running,
       // stopping it and advancing once makes that first tap "finish" the line
       // rather than double-stepping past the next one.
@@ -3474,9 +3492,27 @@
       renderIntroLine(next, true);
     }
 
+    /* Is the intro still on screen with a line showing? */
+    function introIsOpen() {
+      if (introDone || missionVisible) return false;
+      const s = document.getElementById('intro-screen');
+      return !!(s && s.classList.contains('is-open'));
+    }
+
+    /* When a line's voice finishes, move the scene on by itself. */
+    function scheduleIntroAdvance() {
+      if (!introIsOpen()) return;
+      if (introAutoTimer) clearTimeout(introAutoTimer);
+      introAutoTimer = setTimeout(() => {
+        introAutoTimer = null;
+        if (introIsOpen()) advanceIntro();
+      }, 520);
+    }
+
     function showMissionCard() {
       if (introDone) return;
       missionVisible = true;
+      if (introAutoTimer) { clearTimeout(introAutoTimer); introAutoTimer = null; }
       stopVoice();
       if (subtitleTimer) {
         clearTimeout(subtitleTimer);

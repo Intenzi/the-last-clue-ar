@@ -1,10 +1,14 @@
 # Voice-over assets
 
-This folder is intentionally empty of audio. No narration is bundled with the game —
-record your own lines and drop them here with the exact filenames below.
+The nine intro lines are recorded and converted to MP3 here (`intro_01` … `intro_09`).
+The clue, deduction and outcome lines are still unrecorded: record them and drop them
+here with the exact filenames below and they play automatically, no code change.
 
-The game runs fine with this folder empty: every line falls back to the on-screen
-subtitle bar for a reading-duration estimate. Missing files never throw or stall play.
+Any line without a file falls back to the on-screen subtitle bar for a
+reading-duration estimate. Missing files never throw or stall play.
+
+Source recordings were `m4a`; convert with
+`ffmpeg -i in.m4a -ac 1 -ar 44100 -b:a 128k out.mp3`.
 
 ## Format
 
