@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WebXR capability probe</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0d;color:#e8e2d4;
+    font:14px/1.6 ui-monospace,'Courier New',monospace}
+  #ui{position:fixed;inset:0;padding:18px;overflow-y:auto;z-index:10;
+    background:linear-gradient(180deg,rgba(11,11,13,.97),rgba(11,11,13,.88))}
+  h1{font:600 17px/1.3 Georgia,serif;margin:0 0 4px;color:#c8963e}
+  .sub{color:#8b8578;font-size:12px;margin-bottom:16px}
+  button{width:100%;padding:16px;font:600 16px/1 ui-monospace,monospace;
+    background:#c8963e;color:#0b0b0d;border:0;border-radius:3px;margin:10px 0 18px}
+  button:disabled{background:#3a3428;color:#7a7364}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;
+    border-bottom:1px solid rgba(200,150,62,.16)}
+  .k{color:#8b8578}
+  .v{text-align:right;word-break:break-word}
+  .ok{color:#5fd38a}.no{color:#e0574f}.warn{color:#e8b34a}
+  #log{margin-top:18px;padding:12px;background:#141318;border:1px solid rgba(200,150,62,.2);
+    border-radius:3px;min-height:80px;white-space:pre-wrap;font-size:12px;color:#a9a294}
+  canvas{position:fixed;inset:0;width:100%;height:100%;z-index:1}
+  #hint{position:fixed;left:0;right:0;bottom:24px;text-align:center;z-index:5;
+    font-size:13px;color:#e8e2d4;text-shadow:0 2px 10px #000;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hint" style="display:none"></div>
+
+<div id="ui">
+  <h1>WebXR capability probe</h1>
+  <div class="sub">Point at the wall you want to use. This reports what your device actually grants.</div>
+
+  <button id="start" disabled>Checking…</button>
+
+  <div id="report"></div>
+  <div id="log">Waiting.</div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const report = $('report');
+const logEl = $('log');
+const lines = [];
+function log(s){ lines.push(s); logEl.textContent = lines.join('\n'); logEl.scrollTop = 1e6; }
+function row(k, v, cls){
+  const d = document.createElement('div');
+  d.className = 'row';
+  d.innerHTML = `<span class="k">${k}</span><span class="v ${cls||''}">${v}</span>`;
+  report.appendChild(d);
+}
+const yes = (s) => `<span class="ok">${s}</span>`;
+const no  = (s) => `<span class="no">${s}</span>`;
+
+async function main(){
+  const startBtn = $('start');
+  const ua = navigator.userAgent;
+  row('Secure context', location.protocol === 'https:' ? yes('yes') : no('NO — needs https'));
+  row('navigator.xr', navigator.xr ? yes('present') : no('absent'));
+  const m = ua.match(/Android\s+([\d.]+)/);
+  row('Android', m ? m[1] : 'not detected');
+  const c = ua.match(/Chrome\/(\d+)/);
+  row('Chrome', c ? c[1] : 'not Chrome');
+
+  if (!navigator.xr) {
+    log('No WebXR at all. Either not Chrome, or the page is not on https.');
+    startBtn.textContent = 'Unavailable';
+    return;
+  }
+
+  let arSupported = false;
+  try { arSupported = await navigator.xr.isSessionSupported('immersive-ar'); } catch(e){}
+  row('immersive-ar', arSupported ? yes('supported') : no('NOT supported'));
+
+  if (!arSupported) {
+    log('immersive-ar is not offered by this browser/device.\n' +
+        'Common causes: Play Services for AR missing or out of date, ' +
+        'device not on the ARCore list, or Chrome too old.');
+    startBtn.textContent = 'Unavailable';
+    return;
+  }
+
+  startBtn.disabled = false;
+  startBtn.textContent = 'Start AR session';
+  startBtn.onclick = () => startSession();
+  log('Ready. Tap Start, allow camera, then slowly sweep the wall.');
+}
+
+let xrSession = null, gl = null, refSpace = null, viewerSpace = null;
+let hitSource = null, hits = 0, frames = 0, surfacesSeen = 0;
+
+async function startSession(){
+  const startBtn = $('start');
+  startBtn.disabled = true;
+  startBtn.textContent = 'Starting…';
+
+  try {
+    const canvas = $('gl');
+    gl = canvas.getContext('webgl2', { xrCompatible: true, alpha: true, antialias: false })
+      || canvas.getContext('webgl', { xrCompatible: true, alpha: true });
+
+    const wanted = ['hit-test', 'anchors'];
+    xrSession = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: ['hit-test'],
+      optionalFeatures: ['anchors', 'dom-overlay', 'light-estimation'],
+      domOverlay: { root: document.body }
+    });
+  } catch (err) {
+    log('Session failed: ' + (err && err.message ? err.message : err));
+    row('session', no('failed'), '');
+    startBtn.disabled = false;
+    startBtn.textContent = 'Retry';
+    return;
+  }
+
+  $('ui').style.background = 'transparent';
+  $('ui').style.pointerEvents = 'none';
+  $('start').style.display = 'none';
+  report.style.display = 'none';
+  $('hint').style.display = 'block';
+  $('hint').textContent = 'Sweeping for surfaces…';
+
+  await gl.makeXRCompatible();
+  xrSession.updateRenderState({ baseLayer: new XRWebGLLayer(xrSession, gl) });
+  refSpace = await xrSession.requestReferenceSpace('local');
+  viewerSpace = await xrSession.requestReferenceSpace('viewer');
+  xrSession.addEventListener('end', () => { log('Session ended.'); });
+
+  // anchors is optional: report whether it was actually granted
+  const hasAnchors = xrSession.enabledFeatures
+    ? xrSession.enabledFeatures.includes('anchors')
+    : 'unknown';
+
+  try {
+    hitSource = await xrSession.requestHitTestSource({ space: viewerSpace });
+  } catch (e) {
+    log('hit-test source failed: ' + (e && e.message ? e.message : e));
+  }
+
+  log('Session running. Sweep the phone slowly across the wall.');
+  log('anchors enabled: ' + hasAnchors);
+  log('enabledFeatures: ' + (xrSession.enabledFeatures ? xrSession.enabledFeatures.join(', ') : 'not exposed'));
+
+  const startedAt = performance.now();
+  let lastReport = 0;
+
+  xrSession.requestAnimationFrame(function onFrame(time, frame){
+    xrSession.requestAnimationFrame(onFrame);
+    frames++;
+
+    const pose = frame.getViewerPose(refSpace);
+    if (gl && pose) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, xrSession.renderState.baseLayer.framebuffer);
+      gl.clearColor(0, 0, 0, 0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    }
+
+    if (hitSource) {
+      const results = frame.getHitTestResults(hitSource);
+      if (results.length) {
+        hits++;
+        surfacesSeen = Math.max(surfacesSeen, results.length);
+      }
+    }
+
+    // report twice a second for the first few seconds
+    if (time - lastReport > 500 && performance.now() - startedAt < 12000) {
+      lastReport = time;
+      $('hint').textContent = hits
+        ? 'Surface found — ' + hits + ' hit(s). Hold it there.'
+        : 'No surface yet — keep sweeping, and avoid aiming at blank wall.';
+    }
+  });
+}
+
+main();
+</script>
+</body>
+</html>
