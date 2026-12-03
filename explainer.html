@@ -202,7 +202,7 @@
     <div class="stat"><div class="v">1</div><div class="l">HTML file for the app</div></div>
   </div>
 
-  <div class="foot"><span>The Last Clue · AR Detective Investigation</span><span class="num">01 / 03</span></div>
+  <div class="foot"><span>The Last Clue · AR Detective Investigation</span><span class="num">01 / 04</span></div>
 </section>
 
 <!-- ═══════════════ SHEET 2 ═══════════════ -->
@@ -280,7 +280,7 @@
     </div>
   </div>
 
-  <div class="foot"><span>Placement is deterministic: same card, same spot, every run</span><span class="num">02 / 03</span></div>
+  <div class="foot"><span>Placement is deterministic: same card, same spot, every run</span><span class="num">02 / 04</span></div>
 </section>
 
 <!-- ═══════════════ SHEET 3 ═══════════════ -->
@@ -357,7 +357,91 @@
     <div class="stat"><div class="v">5:00</div><div class="l">Time limit</div></div>
   </div>
 
-  <div class="foot"><span>Built with MindAR + Three.js · runs entirely in the browser</span><span class="num">03 / 03</span></div>
+  <div class="foot"><span>Built with MindAR + Three.js · runs entirely in the browser</span><span class="num">03 / 04</span></div>
+</section>
+
+
+<!-- ═══════════════ SHEET 4 ═══════════════ -->
+<section class="sheet" id="s4">
+  <div>
+    <div class="kicker">The Stack</div>
+    <h1>What it's<br><span style="color:var(--amber)">actually built with</span></h1>
+  </div>
+  <div class="rule"></div>
+
+  <p class="lede">
+    No framework. No bundler. No build step. One HTML file that ships as-is, plus four libraries
+    from a CDN and a folder of assets.
+  </p>
+
+  <div class="cols" style="grid-template-columns:1fr 1fr">
+    <div>
+      <h2 style="font-size:24px;margin-bottom:12px">The layers</h2>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div class="fbox" style="border-left-color:var(--bone)">
+          <div class="ft" style="font-family:var(--mono);font-size:13px">HTML + CSS</div>
+          <div class="fd">221 lines of markup, 1,288 lines of CSS. Screens, dossier HUD, modals, animations.</div>
+        </div>
+        <div class="fbox">
+          <div class="ft" style="font-family:var(--mono);font-size:13px">App logic — plain JavaScript</div>
+          <div class="fd">~2,210 lines, 80 functions. Game state, clue placement, audio, timer, verdict.</div>
+        </div>
+        <div class="fbox">
+          <div class="ft" style="font-family:var(--mono);font-size:13px">Three.js r136</div>
+          <div class="fd">3D scene graph, materials, lighting, WebGL rendering, GLB loading.</div>
+        </div>
+        <div class="fbox">
+          <div class="ft" style="font-family:var(--mono);font-size:13px">MindAR 1.1.5</div>
+          <div class="fd">Image tracking. Computer vision compiled to WebAssembly, runs in the page.</div>
+        </div>
+        <div class="fbox" style="border-left-color:var(--fog)">
+          <div class="ft" style="font-family:var(--mono);font-size:13px">Browser platform</div>
+          <div class="fd">getUserMedia · WebGL · WebAudio · WebAssembly · Canvas 2D</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px">
+      <div class="card">
+        <h3>What a framework would have cost</h3>
+        <p>
+          React or Vue would add a build step, a bundler config and a node_modules tree, and buy
+          nothing here: the UI is a handful of screens with fixed states, not a data-driven app.
+          Vanilla JS keeps the whole thing <b>inspectable in one file</b>, which matters when it
+          has to be explained and defended.
+        </p>
+      </div>
+      <div class="card">
+        <h3>The four external files</h3>
+        <ul style="margin-left:15px;display:flex;flex-direction:column;gap:3px">
+          <li><b>three.min.js</b> — WebGL engine</li>
+          <li><b>GLTFLoader.js</b> — reads .glb evidence models</li>
+          <li><b>DRACOLoader.js</b> — mesh decompression</li>
+          <li><b>mindar-image-three.prod.js</b> — tracking + the glue to Three.js</li>
+        </ul>
+        <p style="margin-top:7px">All four from jsDelivr, pinned to exact versions. No npm.</p>
+      </div>
+      <div class="card">
+        <h3>Hosting</h3>
+        <p>
+          Static files on <b>GitHub Pages</b>, served over HTTPS on a custom domain. HTTPS is not
+          optional — the browser refuses camera access on an insecure origin. Deployment is
+          <b>git push</b>, nothing else.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <table>
+    <tr><th>File / folder</th><th>Size</th><th>What's in it</th></tr>
+    <tr><td>index.html</td><td class="mono">131 KB</td><td>Markup + CSS + all application JavaScript</td></tr>
+    <tr><td>targets/classroom_targets.mind</td><td class="mono">1.1 MB</td><td>Compiled feature descriptors for all five markers</td></tr>
+    <tr><td>props/ · models/</td><td class="mono">5.0 MB</td><td>GLB evidence models, PBR textures baked in</td></tr>
+    <tr><td>textures/ · characters/</td><td class="mono">1.9 MB</td><td>Letter and footprint decals, intro portraits</td></tr>
+    <tr><td>voice/ · audio/</td><td class="mono">1.1 MB</td><td>Narration clips plus sound effects</td></tr>
+  </table>
+
+  <div class="foot"><span>One file · four libraries · zero build steps</span><span class="num">04 / 04</span></div>
 </section>
 
 </body>
