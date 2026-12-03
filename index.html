@@ -406,6 +406,54 @@
     }
     .result-card .btn-primary { margin-top: 6px; }
 
+    /* Verdict: an oversized stamp behind the copy, slammed in on reveal */
+    .result-card { position: relative; overflow: hidden; }
+    .result-card > *:not(.result-stamp) { position: relative; z-index: 1; }
+    .result-stamp {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%) rotate(-14deg) scale(1);
+      font-family: var(--serif);
+      font-size: 3.1rem;
+      line-height: 1.05;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      text-align: center;
+      color: rgba(200, 150, 62, 0.18);
+      border: 6px solid rgba(200, 150, 62, 0.18);
+      border-radius: 4px;
+      padding: 4px 20px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 0;
+    }
+    .result-stamp.is-in { animation: verdictStamp 0.62s cubic-bezier(0.16, 0.9, 0.3, 1.25) 0.12s forwards; }
+    @keyframes verdictStamp {
+      0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-14deg) scale(3); }
+      65%  { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(0.94); }
+      100% { opacity: 1; transform: translate(-50%, -50%) rotate(-14deg) scale(1); }
+    }
+
+    .result-summary {
+      display: flex;
+      gap: 26px;
+      justify-content: center;
+      margin: 14px 0 6px;
+      font-family: var(--mono);
+      font-size: 0.62rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--fog);
+    }
+    .result-summary span { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .result-summary b {
+      font-family: var(--serif);
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      color: var(--bone);
+    }
+
     /* ── Start / case cover ──────────────────────────────────────── */
     .start-screen {
       position: absolute;
@@ -1331,7 +1379,7 @@
       <div class="stamp-confidential">CONFIDENTIAL</div>
       <div class="stamp-kicker">Evidence Acquired</div>
       <div id="stamp-number" class="stamp-number">No. 01</div>
-      <div id="stamp-name" class="stamp-name">Broken Watch</div>
+      <div id="stamp-name" class="stamp-name">Pocket Watch</div>
       <div id="stamp-note" class="stamp-note"></div>
       <div class="stamp-hint">Tap to file</div>
     </div>
@@ -1345,7 +1393,7 @@
     <div id="inspection-sheet" class="inspection-sheet">
       <div class="inspection-head">
         <div id="inspection-kicker" class="inspection-kicker">Evidence · No. 01</div>
-        <h2 id="inspection-title" class="inspection-title">Broken Watch</h2>
+        <h2 id="inspection-title" class="inspection-title">Pocket Watch</h2>
         <div class="inspection-rule" aria-hidden="true"></div>
       </div>
 
@@ -1359,8 +1407,8 @@
       <p id="inspection-note" class="inspection-note"></p>
 
       <div class="inspection-actions">
-        <button class="btn-primary" onclick="addToCaseFile()">Add to case file</button>
-        <button class="modal-close-btn" onclick="closeInspection()">Close</button>
+        <button id="inspect-file" class="btn-primary" onclick="addToCaseFile()">Add to case file</button>
+        <button id="inspect-close" class="modal-close-btn" onclick="closeInspection()">Close</button>
       </div>
     </div>
   </div>
@@ -1378,7 +1426,7 @@
         <div class="deduction-list">
           <button class="choice-btn" onclick="selectSuspect('Broken glass')">01 · Broken Glass</button>
           <button class="choice-btn" onclick="selectSuspect('Brass paperweight')">02 · Brass Paperweight</button>
-          <button class="choice-btn" onclick="selectSuspect('Broken watch')">03 · Broken Watch</button>
+          <button class="choice-btn" onclick="selectSuspect('Pocket watch')">03 · Pocket Watch</button>
         </div>
       </div>
       <div id="accuse-confirm" class="accuse-confirm">
@@ -1395,9 +1443,11 @@
   <!-- Verdict -->
   <div id="result-modal" class="modal-overlay hud-interactive">
     <div class="modal-card result-card">
+      <div id="result-stamp" class="result-stamp" aria-hidden="true"></div>
       <div class="case-kicker">Verdict</div>
       <h2 id="result-title" class="result-title">CASE CLOSED</h2>
       <p id="result-desc" class="modal-text"></p>
+      <div id="result-summary" class="result-summary"></div>
       <button class="btn-primary" onclick="location.reload()">Reopen Case</button>
     </div>
   </div>
@@ -1482,7 +1532,7 @@
       intro_09:   { file: 'assets/voice/intro_09.mp3',   text: 'Then the killer gets away.' },
       rain:       { file: 'assets/voice/rain.mp3',       text: 'Rain and distant sirens.' },
       phone_ring: { file: 'assets/voice/phone_ring.mp3', text: 'A telephone rings.' },
-      clue_watch: { file: 'assets/voice/clue_watch.mp3', text: 'His watch stopped at twenty-three forty-five.' },
+      clue_watch: { file: 'assets/voice/clue_watch.mp3', text: 'His pocket watch. Stopped dead, and the hands have not moved since.' },
       clue_glass: { file: 'assets/voice/clue_glass.mp3', text: 'Glass on the floor. There was a struggle.' },
       clue_letter:{ file: 'assets/voice/clue_letter.mp3',text: 'Someone told him to keep quiet. He did not.' },
       clue_footprint:{ file:'assets/voice/clue_footprint.mp3', text: 'A footprint. Someone else was in this room.' },
@@ -1573,7 +1623,7 @@
     const CLUES = [
       {
         id: "watch",
-        name: "Broken Watch",
+        name: "Pocket Watch",
         icon: "01",
         slot: "slot-watch",
         file: "assets/props/watch.glb",
@@ -1582,7 +1632,7 @@
         offset: AR_OFFSETS[0],
         targetSize: AR_TARGET_SIZES[0],
         shadow: AR_SHADOWS[0],
-        desc: "Stopped at 11:45 PM. The shattered dial and frozen hands establish the exact time of the fatal incident.",
+        desc: "An intact pocket watch, found face-up by the desk. The balance has stopped dead, and the hands have not moved since the night Richard died.",
         found: false
       },
       {
@@ -2441,28 +2491,10 @@
         outer.userData.bounceInterval = bounceInterval;
       }
 
-      const isNew = !clue.found;
-      if (isNew) {
-        clue.found = true;
-        document.getElementById('sfx-clue').play().catch(() => {});
-        document.getElementById(clue.slot).classList.add('found');
-        updateEvidenceCounter();
-        playVoice(clue.voice);
-      }
-
-      // One tap is the whole interaction: the clue opens in the inspection
-      // sheet straight away, whether it is new or already filed.
+      // Opening the sheet does not file the evidence. That is the job of the
+      // "Add to case file" button, which only appears while it is unfiled.
+      if (!clue.found) playVoice(clue.voice);
       openInspection(index);
-
-      const allFound = CLUES.every((c) => c.found);
-      if (allFound) {
-        document.getElementById('btn-deduce').style.display = 'block';
-        document.getElementById('status-text').innerText = 'All five objects filed · identify the murder weapon';
-      } else {
-        const remaining = CLUES.filter((c) => !c.found).length;
-        document.getElementById('status-text').innerText =
-          'Evidence No. ' + String(index + 1).padStart(2, '0') + ' filed · ' + remaining + ' remaining';
-      }
     }
 
     function updateEvidenceCounter() {
@@ -2776,6 +2808,13 @@
       if (title) title.innerText = clue.name;
       if (note) note.innerText = clue.desc || '';
 
+      // Unfiled evidence offers one action: file it. Once it is in the case
+      // file the only thing left to do is close the sheet.
+      const fileBtn = document.getElementById('inspect-file');
+      const closeBtn = document.getElementById('inspect-close');
+      if (fileBtn) fileBtn.style.display = clue.found ? 'none' : '';
+      if (closeBtn) closeBtn.style.display = clue.found ? '' : 'none';
+
       if (stage) {
         stage.classList.toggle('is-letter', index === 2);
         stage.classList.remove('has-fallback');
@@ -2967,7 +3006,20 @@
         CLUES[index].found = true;
         const slot = document.getElementById(CLUES[index].slot);
         if (slot) slot.classList.add('found');
+        const sfx = document.getElementById('sfx-clue');
+        if (sfx) sfx.play().catch(() => {});
         updateEvidenceCounter();
+
+        const allFound = CLUES.every((c) => c.found);
+        if (allFound) {
+          document.getElementById('btn-deduce').style.display = 'block';
+          document.getElementById('status-text').innerText =
+            'All five objects filed · identify the murder weapon';
+        } else {
+          const remaining = CLUES.filter((c) => !c.found).length;
+          document.getElementById('status-text').innerText =
+            'Evidence No. ' + String(index + 1).padStart(2, '0') + ' filed · ' + remaining + ' remaining';
+        }
       }
       closeInspection();
     }
@@ -3056,25 +3108,54 @@
       const resultModal = document.getElementById('result-modal');
       const resultTitle = document.getElementById('result-title');
       const resultDesc = document.getElementById('result-desc');
+      const stamp = document.getElementById('result-stamp');
+      const summary = document.getElementById('result-summary');
 
       clearInterval(timerInterval);
       stopAmbience();
 
-      if (choice === 'Brass paperweight') {
+      const filed = CLUES.filter((c) => c.found).length;
+      const left = Math.max(0, timerSeconds);
+      const clock = String(Math.floor(left / 60)).padStart(2, '0') + ':' +
+                    String(left % 60).padStart(2, '0');
+      const win = choice === 'Brass paperweight';
+
+      if (win) {
         document.getElementById('sfx-solved').play().catch(() => {});
         resultTitle.innerText = 'CASE CLOSED';
         resultTitle.style.color = 'var(--brass)';
         resultDesc.innerText =
-          '"The brass paperweight. Blunt force, blood in the seam. Case closed, Detective."';
+          'The brass paperweight. Blunt force to the back of the head, and blood worked ' +
+          'into the seam of its base. Every other object in that room was a distraction. ' +
+          'You had the weapon in your hands the whole time.';
         playVoice('solved');
       } else {
         document.getElementById('sfx-wrong').play().catch(() => {});
         resultTitle.innerText = 'CASE UNSOLVED';
         resultTitle.style.color = 'var(--oxblood)';
         resultDesc.innerText =
-          'You selected "' + choice + '". Forensics show this object did not cause the fatal injury. The case remains unsolved. Reopen the file to run the investigation again.';
+          'You named the ' + choice.toLowerCase() + '. Forensics clear it: no impact trace, ' +
+          'no blood, nothing tying it to the fatal injury. The real weapon is still in that ' +
+          'room, and the file stays open.';
         playVoice('failed');
       }
+
+      if (summary) {
+        summary.innerHTML =
+          '<span>Evidence filed<b>' + filed + ' / ' + CLUES.length + '</b></span>' +
+          '<span>Time left<b>' + clock + '</b></span>';
+      }
+
+      if (stamp) {
+        stamp.innerText = win ? 'Case Closed' : 'Case Unsolved';
+        const ink = win ? 'rgba(200, 150, 62, 0.18)' : 'rgba(110, 27, 27, 0.22)';
+        stamp.style.color = ink;
+        stamp.style.borderColor = ink;
+        stamp.classList.remove('is-in');
+        void stamp.offsetWidth;
+        stamp.classList.add('is-in');
+      }
+
       resultModal.style.display = 'flex';
     }
 
