@@ -390,6 +390,14 @@
       text-transform: uppercase;
       transition: background 0.2s, color 0.2s;
     }
+    /* an option already cleared by forensics */
+    .choice-btn.is-cleared,
+    .choice-btn:disabled {
+      border-color: rgba(154, 143, 125, 0.4);
+      color: rgba(154, 143, 125, 0.55);
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
     .choice-btn:hover,
     .choice-btn:active {
       background: rgba(200, 150, 62, 0.12);
@@ -1448,7 +1456,7 @@
       <h2 id="result-title" class="result-title">CASE CLOSED</h2>
       <p id="result-desc" class="modal-text"></p>
       <div id="result-summary" class="result-summary"></div>
-      <button class="btn-primary" onclick="location.reload()">Reopen Case</button>
+      <button id="result-action" class="btn-primary" onclick="location.reload()">Reopen Case</button>
     </div>
   </div>
 
@@ -1598,7 +1606,8 @@
       Math.PI / 2,     // glass       — flat in XZ, tip it to face the card
       Math.PI / 2,     // letter      — plane clue, unused
       Math.PI / 2,     // footprint   — plane clue, unused
-      Math.PI / 2      // paperweight — dome up, tip it to face the card
+      0                // paperweight — keep it upright so its height reads;
+                       // tipping it points the axis at the eye and it becomes a circle
     ];
 
     // Inspection viewer: yaw at which each prop opens, so its telling face
@@ -2451,8 +2460,24 @@
         mouse.x = (clientX / window.innerWidth) * 2 - 1;
         mouse.y = -(clientY / window.innerHeight) * 2 + 1;
 
+        // MindAR keeps all five anchors in the scene and hides the ones whose
+        // marker is not in view. Three's raycaster ignores that, so an
+        // unsorted raycast can land on a clue that is not on screen at all.
+        const live = clickableObjects.filter((outer) => {
+          let node = outer;
+          let visible = true;
+          let inScene = false;
+          while (node) {
+            if (node.visible === false) visible = false;
+            if (node === scene) inScene = true;
+            node = node.parent;
+          }
+          return visible && inScene;
+        });
+        if (live.length === 0) return;
+
         raycaster.setFromCamera(mouse, camera);
-        const intersects = raycaster.intersectObjects(clickableObjects, true);
+        const intersects = raycaster.intersectObjects(live, true);
 
         if (intersects.length > 0) {
           let hit = intersects[0].object;
@@ -3111,16 +3136,17 @@
       const stamp = document.getElementById('result-stamp');
       const summary = document.getElementById('result-summary');
 
-      clearInterval(timerInterval);
-      stopAmbience();
-
       const filed = CLUES.filter((c) => c.found).length;
       const left = Math.max(0, timerSeconds);
       const clock = String(Math.floor(left / 60)).padStart(2, '0') + ':' +
                     String(left % 60).padStart(2, '0');
       const win = choice === 'Brass paperweight';
+      const action = document.getElementById('result-action');
 
       if (win) {
+        // the case is only over when it is actually solved
+        clearInterval(timerInterval);
+        stopAmbience();
         document.getElementById('sfx-solved').play().catch(() => {});
         resultTitle.innerText = 'CASE CLOSED';
         resultTitle.style.color = 'var(--brass)';
@@ -3129,15 +3155,23 @@
           'into the seam of its base. Every other object in that room was a distraction. ' +
           'You had the weapon in your hands the whole time.';
         playVoice('solved');
+        if (action) {
+          action.textContent = 'Reopen Case';
+          action.onclick = () => location.reload();
+        }
       } else {
         document.getElementById('sfx-wrong').play().catch(() => {});
-        resultTitle.innerText = 'CASE UNSOLVED';
+        resultTitle.innerText = 'CASE STILL OPEN';
         resultTitle.style.color = 'var(--oxblood)';
         resultDesc.innerText =
           'You named the ' + choice.toLowerCase() + '. Forensics clear it: no impact trace, ' +
-          'no blood, nothing tying it to the fatal injury. The real weapon is still in that ' +
-          'room, and the file stays open.';
+          'no blood, nothing tying it to the fatal injury. The clock is still running. ' +
+          'Take another look.';
         playVoice('failed');
+        if (action) {
+          action.textContent = 'Take Another Look';
+          action.onclick = () => resumeDeduction(choice);
+        }
       }
 
       if (summary) {
@@ -3147,7 +3181,7 @@
       }
 
       if (stamp) {
-        stamp.innerText = win ? 'Case Closed' : 'Case Unsolved';
+        stamp.innerText = win ? 'Case Closed' : 'Case Open';
         const ink = win ? 'rgba(200, 150, 62, 0.18)' : 'rgba(110, 27, 27, 0.22)';
         stamp.style.color = ink;
         stamp.style.borderColor = ink;
@@ -3157,6 +3191,28 @@
       }
 
       resultModal.style.display = 'flex';
+    }
+
+    /* Wrong accusation: back to the list, with that option struck out, and the
+       investigation and clock carry on where they were. */
+    function resumeDeduction(choice) {
+      document.getElementById('result-modal').style.display = 'none';
+
+      const confirm = document.getElementById('accuse-confirm');
+      const list = document.getElementById('deduction-list-wrap');
+      if (confirm) confirm.style.display = 'none';
+      if (list) list.style.display = 'flex';
+
+      const label = (choice || '').toLowerCase();
+      document.querySelectorAll('#deduction-list-wrap .choice-btn').forEach((btn) => {
+        if (btn.textContent.trim().toLowerCase().endsWith(label)) {
+          btn.classList.add('is-cleared');
+          btn.disabled = true;
+        }
+      });
+
+      document.getElementById('deduction-modal').style.display = 'flex';
+      playVoice('deduction');
     }
 
     /* ── Timer ─────────────────────────────────────────────────── */
