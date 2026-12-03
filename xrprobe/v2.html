@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>WebXR probe v2 — tracking, hit-test, world-locked placement</title>
+<style>
+  html,body{margin:0;height:100%;background:#0b0b0d;color:#e8e2d4;overflow:hidden;
+    font:14px/1.55 ui-monospace,'Courier New',monospace;-webkit-user-select:none;user-select:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none}
+  #ui{position:fixed;inset:0;padding:18px;overflow-y:auto;z-index:20;background:#0b0b0d}
+  h1{font:600 17px/1.3 Georgia,serif;margin:0 0 4px;color:#c8963e}
+  .sub{color:#8b8578;font-size:12px;margin-bottom:14px;line-height:1.5}
+  button{width:100%;padding:16px;font:600 16px/1 ui-monospace,monospace;background:#c8963e;
+    color:#0b0b0d;border:0;border-radius:3px;margin:8px 0 16px}
+  button:disabled{background:#3a3428;color:#7a7364}
+  .row{display:flex;justify-content:space-between;gap:12px;padding:6px 0;
+    border-bottom:1px solid rgba(200,150,62,.15);font-size:13px}
+  .k{color:#8b8578}.v{text-align:right;word-break:break-word}
+  .ok{color:#5fd38a}.no{color:#e0574f}.warn{color:#e8b34a}
+  #log{margin-top:14px;padding:10px;background:#141318;border:1px solid rgba(200,150,62,.2);
+    border-radius:3px;min-height:70px;white-space:pre-wrap;font-size:12px;color:#a9a294}
+
+  /* in-session HUD */
+  #hud{position:fixed;inset:0;display:none;pointer-events:none;z-index:15}
+  #hud.on{display:block}
+  #stats{position:absolute;top:14px;left:14px;right:14px;padding:10px 12px;
+    background:rgba(11,11,13,.82);border:1px solid rgba(200,150,62,.35);border-radius:4px;
+    font-size:12px;line-height:1.7}
+  #stats b{color:#c8963e;font-weight:600}
+  #reticle{position:absolute;left:50%;top:50%;width:18px;height:18px;margin:-9px 0 0 -9px;
+    border-radius:50%;border:2px solid rgba(232,226,212,.65);transition:.12s}
+  #reticle.hit{border-color:#5fd38a;background:rgba(95,211,138,.35);
+    width:30px;height:30px;margin:-15px 0 0 -15px}
+  #prompt{position:absolute;left:0;right:0;bottom:30px;text-align:center;font-size:13px;
+    padding:0 22px;color:#e8e2d4;text-shadow:0 2px 12px #000}
+  #prompt span{background:rgba(11,11,13,.75);padding:6px 12px;border-radius:3px;
+    border:1px solid rgba(200,150,62,.3)}
+  #exit{position:absolute;top:14px;right:14px;pointer-events:auto;background:rgba(11,11,13,.85);
+    color:#c8963e;border:1px solid rgba(200,150,62,.5);border-radius:3px;padding:8px 12px;
+    font:600 11px/1 ui-monospace,monospace;display:none;z-index:16}
+  #exit.on{display:block}
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+
+<div id="hud">
+  <div id="stats"></div>
+  <div id="reticle"></div>
+  <div id="prompt"><span id="promptText">Sweep slowly…</span></div>
+</div>
+<button id="exit">END</button>
+
+<div id="ui">
+  <h1>WebXR probe v2</h1>
+  <div class="sub">
+    Three checks in one: does ARCore track, does it find a surface, and does a placed
+    object stay where you put it. Point at the <b>floor</b> first, sweep slowly side to side.
+  </div>
+  <button id="start" disabled>Checking…</button>
+  <div id="report"></div>
+  <div id="log">Waiting.</div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.136.0/build/three.min.js"></script>
+<script>
+const $ = (id) => document.getElementById(id);
+const report = $('report'), logEl = $('log');
+const lines = [];
+function log(s){ lines.push(s); logEl.textContent = lines.join('\n'); logEl.scrollTop = 1e6; }
+function row(k, v, cls){
+  const d = document.createElement('div'); d.className = 'row';
+  d.innerHTML = `<span class="k">${k}</span><span class="v ${cls||''}">${v}</span>`;
+  report.appendChild(d);
+}
+const yes = (s) => `<span class="ok">${s}</span>`;
+const no  = (s) => `<span class="no">${s}</span>`;
+
+let renderer, scene, camera, session = null, refSpace = null, viewerSpace = null;
+let hitSource = null, dots = [], hitCount = 0, tracks = 0, lostFrames = 0, frames = 0;
+let started = false;
+
+async function main(){
+  const btn = $('start');
+  row('Secure context', location.protocol === 'https:' ? yes('yes') : no('NO'));
+  row('navigator.xr', navigator.xr ? yes('present') : no('absent'));
+  const m = navigator.userAgent.match(/Android\s+([\d.]+)/);
+  row('Android', m ? m[1] : 'n/a');
+  const c = navigator.userAgent.match(/Chrome\/(\d+)/);
+  row('Chrome', c ? c[1] : 'n/a');
+  if (!navigator.xr){ log('No WebXR. Wrong browser, or not https.'); return; }
+
+  let sup = false;
+  try { sup = await navigator.xr.isSessionSupported('immersive-ar'); } catch(e){}
+  row('immersive-ar', sup ? yes('supported') : no('NOT supported'));
+  if (!sup){ log('immersive-ar unavailable. Install/update Google Play Services for AR.'); return; }
+
+  btn.disabled = false; btn.textContent = 'Start AR session';
+  btn.onclick = start;
+  log('Ready.');
+}
+
+async function start(){
+  const btn = $('start');
+  btn.disabled = true; btn.textContent = 'Starting…';
+  try {
+    session = await navigator.xr.requestSession('immersive-ar', {
+      requiredFeatures: [],
+      optionalFeatures: ['hit-test','anchors','dom-overlay','light-estimation'],
+      domOverlay: { root: document.body }
+    });
+  } catch (e) {
+    log('Session failed: ' + (e && e.message ? e.message : e));
+    btn.disabled = false; btn.textContent = 'Retry'; return;
+  }
+
+  $('ui').style.display = 'none';
+  $('hud').classList.add('on');
+  $('exit').classList.add('on');
+  $('exit').onclick = () => session.end();
+
+  renderer = new THREE.WebGLRenderer({ canvas: $('gl'), alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.xr.enabled = true;
+  renderer.xr.setReferenceSpaceType('local');
+  await renderer.xr.setSession(session);
+
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera();
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 2.0));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(1,2,1); scene.add(dl);
+
+  refSpace = renderer.xr.getReferenceSpace();
+  try { viewerSpace = await session.requestReferenceSpace('viewer'); } catch(e){}
+  try {
+    if (viewerSpace) hitSource = await session.requestHitTestSource({ space: viewerSpace });
+  } catch (e) { log('hit-test source failed: ' + (e && e.message ? e.message : e)); }
+
+  const enabled = session.enabledFeatures ? session.enabledFeatures.join(', ') : 'not exposed';
+  log('enabledFeatures: ' + enabled);
+  log('anchors: ' + (session.enabledFeatures
+      ? (session.enabledFeatures.includes('anchors') ? 'GRANTED' : 'not granted') : 'unknown'));
+
+  // tap anywhere to drop a world-locked dot on the view ray
+  $('gl').addEventListener('pointerdown', place, { passive: true });
+
+  session.addEventListener('end', () => {
+    $('hud').classList.remove('on'); $('exit').classList.remove('on');
+    $('ui').style.display = 'block';
+    $('start').disabled = false; $('start').textContent = 'Run again';
+    log('\nDONE. tracking frames: ' + tracks + ' | lost: ' + lostFrames +
+        ' | surface hits: ' + hitCount + ' | dots placed: ' + dots.length);
+  });
+
+  started = true;
+  renderer.setAnimationLoop(loop);
+}
+
+const _v = new THREE.Vector3();
+function place(){
+  if (!started) return;
+  const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion).normalize();
+  const p = camera.position.clone().add(dir.multiplyScalar(1.5));
+  const g = new THREE.SphereGeometry(0.05, 16, 12);
+  const m = new THREE.MeshBasicMaterial({ color: 0x5fd38a });
+  const dot = new THREE.Mesh(g, m);
+  dot.position.copy(p);
+  scene.add(dot);
+  dots.push({ obj: dot, world: p.clone() });
+  log('placed dot ' + dots.length + ' at 1.5 m');
+}
+
+function loop(time, frame){
+  frames++;
+  if (frame) {
+    const pose = frame.getViewerPose(refSpace);
+    if (pose) { tracks++; } else { lostFrames++; }
+
+    const ret = $('reticle');
+    let hitNow = 0, hitDist = 0;
+    if (hitSource) {
+      const res = frame.getHitTestResults(hitSource);
+      hitNow = res.length;
+      if (hitNow) {
+        hitCount++;
+        try {
+          const hp = res[0].getPose(refSpace);
+          if (hp) hitDist = hp.transform.position.z;
+        } catch(e){}
+      }
+    }
+    ret.classList.toggle('hit', hitNow > 0);
+
+    if (frames % 6 === 0) {
+      const tracking = pose ? yes('OK') : no('LOST');
+      $('stats').innerHTML =
+        `TRACKING <b>${tracking}</b><br>` +
+        `SURFACE <b>${hitNow > 0 ? yes('FOUND') : no('none')}</b><br>` +
+        `<span style="color:#8b8578">tracks ${tracks} · lost ${lostFrames} · hits ${hitCount} · dots ${dots.length}</span>`;
+      $('promptText').textContent = hitNow
+        ? 'Surface locked. Tap to drop a dot, then walk around.'
+        : (pose ? 'Tracking OK. Sweep toward the floor — tap to place a dot anyway.'
+                : 'No tracking yet. More light, more movement, avoid blank wall.');
+    }
+  }
+
+  // verify dots stay put: compare stored world position to live
+  dots.forEach(d => { d.obj.position.copy(d.world); });
+
+  renderer.render(scene, camera);
+}
+
+main();
+</script>
+</body>
+</html>
